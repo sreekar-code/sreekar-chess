@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vP9qtpgl7zg3MbcVeWEz5yfJGPis6VCKJFUTVV/huSc='; style-src-elem 'sha256-FyZIbbAyIkOeYSn0EkCRLLZLKa4YTVcUTJ+PXEDbaeM='; style-src-attr 'unsafe-inline'; img-src data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sreekar's chess report: every move of every chess.com game checked by Stockfish, with ratings, playing style, a coach's plan and every game on a board. Updated daily.">
+<meta name="theme-color" content="#121411" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f1e9" media="(prefers-color-scheme: light)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%239cc47c'/%3E%3Ctext x='32' y='51' font-size='50' text-anchor='middle' fill='%2311140f'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<title>Sreekar · Chess game analysis</title>
+<style>
+:root {
+  color-scheme: dark;
+  --plane: #121411; --surface: #1a1d19; --surface-2: #232721;
+  --ink: #ebe8df; --ink-2: #a2a497; --grid: #2a2e28; --axis: #42473f;
+  --ring: rgba(255,250,235,0.08);
+  --on-accent: #11140f; --shadow: none;
+  --good-ink: #3fbf55; --warn-ink: #fbb315; --serious-ink: #f18a59; --crit-ink: #f47570;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --gray: #6b6b6b;
+  --good: #0aac23; --warn: #fbb315; --serious: #f18a59; --crit: #dc3c3d;
+  --accent: #9cc47c;
+  --sq-light: #ece8d8; --sq-dark: #7f9c6b;
+  --board: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --plane: #f4f1e9; --surface: #fffdf8; --surface-2: #f1ede2;
+    --ink: #24231e; --ink-2: #65635a; --grid: #e9e4d8; --axis: #cbc5b5;
+    --ring: rgba(50,40,15,0.10);
+    --good-ink: #1c7a2b; --warn-ink: #855c00; --serious-ink: #a8481a; --crit-ink: #bf2c2c;
+    --on-accent: #ffffff; --shadow: 0 1px 2px rgba(60,50,20,.04), 0 10px 26px -16px rgba(60,50,20,.18);
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --gray: #a8a8a8;
+    --accent: #3f6f31;
+    --board: color-mix(in srgb, var(--accent) 9%, transparent);
+  }
+}
+* { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
+body { margin: 0; background: var(--plane); color: var(--ink);
+  font: 14.5px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--ring); }
+.bar { max-width: 1240px; margin: 0 auto; padding: 10px 24px; display: flex; gap: 8px 22px; align-items: center; }
+.brand { font-weight: 700; font-size: 16px; white-space: nowrap; color: var(--ink); }
+.brand:hover { text-decoration: none; }
+nav { display: flex; gap: 2px; }
+nav a { color: var(--ink-2); font-weight: 500; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+nav a:hover { color: var(--ink); background: var(--surface-2); text-decoration: none; }
+nav a.on { color: var(--ink); background: var(--surface-2); }
+.progress { margin-left: auto; color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+@media (max-width: 1100px) { .progress { display: none; } }
+main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 64px; min-height: 100vh; }
+h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin: 4px 0 16px; }
+h2 { font-size: 16px; font-weight: 650; margin: 0 0 4px; }
+h3 { font-weight: 650; }
+.sub { color: var(--ink-2); font-size: 12.5px; margin: 0 0 12px; }
+.card { background: var(--surface); border: 1px solid var(--ring); border-radius: 14px; padding: 20px; min-width: 0; }
+.grid { display: grid; gap: 18px; }
+.grid > * { min-width: 0; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 14px; margin-bottom: 18px; }
+@media (min-width: 721px) and (max-width: 1100px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.tile .v { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.tile .l { color: var(--ink-2); font-size: 12.5px; }
+.findings { margin: 0; padding-left: 18px; }
+.findings li { margin: 6px 0; }
+.section { margin: 40px 0 14px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+svg text { fill: var(--ink-2); font-size: 11px; font-family: inherit; }
+svg .lbl { fill: var(--ink); font-size: 11px; font-weight: 600; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); margin: 4px 0 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.legend i.ln { height: 2px; width: 14px; vertical-align: 3px; }
+details.tv summary { cursor: pointer; color: var(--ink-2); font-size: 12px; margin-top: 6px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { color: var(--ink-2); font-weight: 500; font-size: 12px; }
+td.num, th.num { text-align: right; }
+tr.click { cursor: pointer; }
+tr.click:hover { background: var(--surface-2); }
+.scroll { overflow-x: auto; }
+#tip { position: fixed; pointer-events: none; background: var(--surface-2); border: 1px solid var(--ring);
+  border-radius: 6px; padding: 6px 9px; font-size: 12px; display: none; z-index: 100; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+#tip .t { color: var(--ink-2); margin-bottom: 2px; }
+.prw { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--grid); }
+.prw:first-child { border-top: 0; padding-top: 4px; }
+.prw .pv { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.prw .pn { font-weight: 600; }
+.prw.st { grid-template-columns: 84px minmax(0, 1fr); }
+.prw.st .vchip { grid-column: 2; justify-self: start; }
+.prw .pd { color: var(--ink-2); font-size: 12.5px; }
+.pwk { color: var(--ink-2); font-size: 12px; margin: 4px 0 2px; }
+.goal { margin-bottom: 18px; background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface) 62%); }
+.goal .gl { color: var(--ink-2); font-size: 13px; }
+.goal .gt { font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.2; margin: 2px 0 14px; }
+.goal .gbar { height: 14px; border-radius: 7px; background: var(--surface-2); border: 1px solid var(--ring); overflow: hidden; }
+.goal .gbar i { display: block; height: 100%; background: var(--accent); border-radius: 7px; min-width: 4px; }
+.goal .gends { display: flex; justify-content: space-between; color: var(--ink-2); font-size: 12.5px; margin-top: 5px; font-variant-numeric: tabular-nums; }
+.goal .gnow { margin-top: 10px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
+.goal .gnow b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.goal .gpace { margin-top: 10px; }
+.goal .gpace .vchip { font-size: 13px; padding: 3px 11px; white-space: normal; }
+.gdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.tiles.glance .gs { font-size: 12px; color: var(--ink-2); margin-top: 6px; line-height: 1.4; }
+@media (min-width: 1101px) { .tiles.glance { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.goal .glong { margin-top: 8px; color: var(--ink-2); font-size: 13px; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 22px; margin-top: 14px; }
+@media (max-width: 1000px) { .trio { grid-template-columns: minmax(0, 1fr); } }
+.calwrap { display: flex; gap: 8px; width: max-content; padding: 2px; }
+.cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 30px); grid-auto-columns: 30px; gap: 5px; }
+.cal.chds { grid-auto-columns: auto; }
+.cal .chd { color: var(--ink-2); font-size: 11.5px; display: grid; align-items: center; }
+.cday { border-radius: 7px; background: var(--surface-2); border: 1px solid var(--ring); display: grid; place-items: center; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cday.out { background: transparent; border-style: dashed; opacity: .45; }
+.cday.l1 { background: color-mix(in srgb, var(--accent) 34%, var(--surface)); color: var(--ink); }
+.cday.l3 { background: var(--accent); color: var(--on-accent); font-weight: 650; border-color: var(--accent); }
+.cday.bul { box-shadow: inset 0 0 0 2px var(--crit-ink); }
+.legend i.cday.key { width: 14px; height: 14px; border-radius: 4px; aspect-ratio: auto; display: inline-block; vertical-align: -3px; margin-right: 6px; }
+ul.ticks { list-style: none; margin: 0; padding: 0; }
+ul.ticks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid var(--grid); }
+ul.ticks li:first-child { border-top: 0; padding-top: 2px; }
+ul.ticks .tk { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--axis); display: grid; place-items: center; font-size: 13px; font-weight: 700; margin-top: 1px; }
+ul.ticks li.done .tk { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+ul.ticks li.done > span:last-child { color: var(--ink-2); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 560px) { .prw { grid-template-columns: 76px minmax(0, 1fr); } .prw .vchip { grid-column: 2; justify-self: start; } .prw .pv { font-size: 21px; } }
+#upd { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 12px;
+  background: var(--surface-2); color: var(--ink); border: 1px solid var(--axis); border-radius: 12px; padding: 10px 12px 10px 16px;
+  font-size: 13.5px; box-shadow: 0 8px 28px rgba(0,0,0,.35); max-width: calc(100vw - 28px); }
+#upd button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; white-space: nowrap; }
+#tip .r { display: flex; align-items: center; gap: 6px; }
+#tip .r b { font-weight: 650; }
+#tip .r i { width: 12px; height: 2px; display: inline-block; }
+.hbar { display: grid; grid-template-columns: 170px 1fr 60px; gap: 8px; align-items: center; margin: 5px 0; font-size: 13px; }
+.hbar .track { height: 12px; }
+.hbar .fill { height: 12px; border-radius: 0 4px 4px 0; background: var(--s1); }
+.hbar .n { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wdl { display: flex; height: 10px; width: 120px; gap: 2px; }
+.wdl span { height: 100%; }
+.wdl span:first-child { border-radius: 3px 0 0 3px; } .wdl span:last-child { border-radius: 0 3px 3px 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+.filters select.osel { max-width: 300px; }
+.filters .dates { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 720px) {
+  .filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .filters > * { min-width: 0; width: 100%; }
+  .filters select.osel, .filters .dates, .filters input:not([type=date]) { grid-column: 1 / -1; max-width: 100%; }
+  .filters .dates { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .filters .dates input { min-width: 0; width: 100%; }
+  .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+select, input { background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 6px; padding: 6px 8px; font: inherit; }
+button { background: var(--surface-2); color: var(--ink); border: 1px solid var(--ring); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
+button:hover { border-color: var(--axis); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--axis); vertical-align: -1px; }
+.dot.white { background: #f4f4f4; } .dot.black { background: #222; }
+.res-win { color: var(--good-ink); } .res-loss { color: var(--crit-ink); } .res-draw { color: var(--ink-2); }
+.pill { display: inline-block; min-width: 22px; text-align: center; border-radius: 4px; padding: 0 4px; font-size: 12px; font-weight: 650; }
+.c-blunder { color: var(--crit-ink); } .c-mistake { color: var(--serious-ink); } .c-inaccuracy { color: var(--warn-ink); }
+.c-best { color: var(--good-ink); } .c-good { color: var(--ink-2); }
+.pager { display: flex; gap: 8px; align-items: center; margin-top: 10px; color: var(--ink-2); }
+/* game view */
+.gwrap { display: grid; grid-template-columns: minmax(min(320px, 100%), 560px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .gwrap { grid-template-columns: 1fr; } .g2 { grid-template-columns: 1fr; } }
+.boardbox { display: flex; gap: 8px; }
+.evalbar { width: 22px; border-radius: 4px; overflow: hidden; background: #333; position: relative; display: flex; flex-direction: column; }
+.evalbar .b { background: #2b2b2b; transition: height .2s; }
+.evalbar .w { background: #f0f0f0; flex: 1; }
+.evalbar .num { position: absolute; left: 0; right: 0; text-align: center; font-size: 9px; font-weight: 700; }
+.board { position: relative; flex: 1; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: 4px; overflow: hidden; user-select: none; }
+.sq { position: relative; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.sq.l { background: var(--sq-light); } .sq.d { background: var(--sq-dark); }
+.sq.hl::after { content: ""; position: absolute; inset: 0; background: rgba(255, 210, 40, .42); }
+.pc { position: relative; z-index: 1; font-size: min(5.6vw, 52px); line-height: 1; }
+.pc.w { color: #fff; text-shadow: 0 0 1px #000, 0 0 1px #000, 0 0 2px #000, 0 1px 1px #000; }
+.pc.b { color: #111; text-shadow: 0 0 1px #fff4; }
+.coord { position: absolute; font-size: 10px; font-weight: 650; z-index: 1; }
+.coord.f { right: 3px; bottom: 1px; } .coord.r { left: 3px; top: 1px; }
+.sq.l .coord { color: var(--sq-dark); } .sq.d .coord { color: var(--sq-light); }
+.board svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.controls { display: flex; gap: 6px; margin: 10px 0 0 30px; flex-wrap: wrap; align-items: center; }
+.comment { margin-top: 12px; min-height: 84px; }
+.comment .head { font-weight: 650; font-size: 15px; }
+.moves { max-height: 420px; overflow-y: auto; display: grid; grid-template-columns: 44px 1fr 1fr; font-variant-numeric: tabular-nums; }
+.moves .no { color: var(--ink-2); padding: 3px 6px; }
+.moves .mv { padding: 3px 6px; cursor: pointer; border-radius: 4px; display: flex; justify-content: space-between; gap: 6px; }
+.moves .mv:hover { background: var(--surface-2); }
+.moves .mv.cur { background: var(--accent); color: var(--on-accent); }
+.moves .mv.cur span { color: var(--on-accent); }
+.moves .mv .ev { color: var(--ink-2); font-size: 11px; }
+.moves .mv.mine { font-weight: 600; }
+.ghead { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: baseline; margin-bottom: 14px; }
+.kv .k { color: var(--ink-2); font-size: 12px; } .kv .v { font-size: 18px; font-weight: 650; }
+.moments li { margin: 4px 0; cursor: pointer; }
+.empty { color: var(--ink-2); padding: 24px; text-align: center; }
+kbd { border: 1px solid var(--ring); border-radius: 3px; padding: 0 4px; font-size: 11px; }
+/* improvement */
+.g3 { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+.seg { display: inline-flex; gap: 0; }
+.seg button { border-radius: 0; } .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+.seg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.vchip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--ring); background: var(--surface-2); white-space: nowrap; }
+.vchip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.pitem { border-top: 1px solid var(--grid); padding: 12px 0; }
+.pitem:first-of-type { border-top: none; padding-top: 4px; }
+.phead { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.phead .area { color: var(--ink-2); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.phead .imp { font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ptitle { font-weight: 650; font-size: 15px; margin: 2px 0 4px; }
+.pev { color: var(--ink-2); font-size: 13px; }
+.pact { margin-top: 6px; font-size: 13px; }
+.dbar { display: grid; grid-template-columns: 170px 1fr 64px; gap: 8px; align-items: center; margin: 5px 0; font-size: 13px; }
+.dbar .track { position: relative; height: 12px; }
+.dbar .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }
+.dbar .fill { position: absolute; top: 0; height: 12px; }
+.dbar .n { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.lead { font-size: 15px; line-height: 1.6; max-width: 900px; margin: 0; }
+.lead p { margin: 0 0 8px; }
+.posgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 16px; }
+.posgrid .board, .decgrid .board { width: 100% !important; max-width: 300px; }
+.posgrid .board, .decgrid .board { container-type: inline-size; }
+.posgrid .board .pc, .decgrid .board .pc { font-size: 10.5cqw !important; }
+/* plan rows: what it is | what happened | what to do */
+.plist { display: grid; gap: 12px; }
+.prow { display: grid; grid-template-columns: minmax(200px, 1.1fr) 2fr 1.6fr; gap: 22px; border-left: 3px solid var(--c); }
+.prow .area { color: var(--ink-2); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.prow .ptitle { font-weight: 700; font-size: 16px; margin: 4px 0 8px; line-height: 1.35; }
+.prow .imp { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c); line-height: 1.1; }
+.prow .imp small { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.prow .pl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); margin-bottom: 4px; }
+.prow .pev { color: var(--ink-2); font-size: 13.5px; }
+.prow .pc3 { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; align-self: start; }
+.prow .pact { font-size: 13.5px; }
+.prow .pthemes { color: var(--ink-2); font-size: 12px; margin-top: 8px; }
+.prow .plink { display: inline-block; margin-top: 8px; font-size: 13px; }
+@media (max-width: 1000px) { .prow { grid-template-columns: 1fr; gap: 12px; } }
+details.more { margin-top: 12px; }
+details.more summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+details.more ul { margin-top: 8px; font-size: 13.5px; }
+.decgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); gap: 22px; }
+.dec { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 18px; align-items: start; }
+@media (max-width: 560px) { .dec { grid-template-columns: 1fr; } }
+/* shareable overview */
+/* chess theme: a faint board in the hero, a knight, board marks on headings, a board strip in the footer */
+.brand { display: inline-flex; align-items: center; gap: 8px; }
+.brand .bk { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; font-size: 21px; line-height: 1;
+  color: var(--plane); background: var(--accent); }
+.hero { position: relative; overflow: hidden; padding: 34px 32px 30px; border-radius: 18px; border: 1px solid var(--ring);
+  background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--surface) 60%, var(--plane))); }
+.hero::before { content: ""; position: absolute; inset: 0 0 0 auto; width: 58%;
+  background: repeating-conic-gradient(var(--board) 0 25%, transparent 0 50%) 0 0 / 44px 44px;
+  -webkit-mask-image: linear-gradient(to left, #000 15%, transparent); mask-image: linear-gradient(to left, #000 15%, transparent); }
+.hero .hk { position: absolute; right: 4%; bottom: -34px; font-size: 210px; line-height: 1; color: var(--ink); opacity: .06; pointer-events: none; }
+.hero > * { position: relative; }
+.hero .eyebrow { color: var(--accent); font-size: 12px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+.hero h1 { font-size: 36px; margin: 0 0 8px; }
+.hero p { color: var(--ink-2); font-size: 16px; margin: 0; max-width: 620px; }
+h2.section { display: flex; align-items: center; gap: 10px; }
+h2.section::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 2px;
+  background: repeating-conic-gradient(var(--accent) 0 25%, color-mix(in srgb, var(--accent) 30%, transparent) 0 50%) 0 0 / 6px 6px; }
+a.divecard .di { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 28px; line-height: 1; margin-bottom: 12px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; color: var(--ink-2); font-size: 12.5px; }
+footer .strip { height: 8px; border-radius: 4px; margin-bottom: 14px; opacity: .8;
+  background: repeating-conic-gradient(var(--board) 0 25%, transparent 0 50%) 0 0 / 16px 16px; border: 1px solid var(--ring); }
+footer p { margin: 0; }
+.bk, .jp, .di, .hk { font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif; }
+/* rating journeys */
+.jgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1000px) { .jgrid { grid-template-columns: minmax(0, 1fr); } }
+.journey .jh { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.jp { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; font-size: 21px; line-height: 1;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.journey .jn { font-weight: 650; }
+.journey .jg { margin-left: auto; color: var(--ink-2); font-size: 12.5px; }
+.journey .jv { font-size: 34px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin: 10px 0 0; line-height: 1.1; }
+.journey .jv small { font-size: 13px; font-weight: 500; color: var(--ink-2); margin-left: 6px; }
+.journey .jm { color: var(--ink-2); font-size: 12.5px; margin: 4px 0 10px; line-height: 1.5; }
+.jstack { display: grid; gap: 14px; margin-top: 6px; }
+.jsl { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+.big .v { font-size: 34px; }
+.rgrid { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+.rating { display: flex; flex-direction: column; gap: 2px; }
+.rating .k { color: var(--ink-2); font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; }
+.rating .v { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rating .b { color: var(--ink-2); font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-block; padding: 4px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--ring); font-size: 13px; }
+.chip b { font-weight: 650; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; }
+.fact .k { color: var(--ink-2); font-size: 12.5px; }
+.fact .v { font-size: 20px; font-weight: 700; margin: 2px 0; }
+.fact .d { color: var(--ink-2); font-size: 13px; }
+.dive { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; }
+a.divecard { display: block; color: var(--ink); transition: border-color .15s, transform .15s; }
+a.divecard:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+a.divecard .t { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+a.divecard .t span { color: var(--accent); }
+a.divecard .d { color: var(--ink-2); font-size: 13px; }
+.glist { display: none; padding: 4px 14px; }
+.gitem { display: block; color: var(--ink); padding: 11px 0; border-bottom: 1px solid var(--grid); }
+.gitem:last-child { border-bottom: none; }
+.gitem:hover { text-decoration: none; }
+.gitem .r1 { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; }
+.gitem .r1 > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.gitem .r2 { color: var(--ink-2); font-size: 12.5px; margin-top: 2px; }
+.gitem .r3 { color: var(--ink-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* how Sreekar plays */
+.scards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.scards > .scard:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+.scards > .scard:last-child:nth-child(3n+2) { grid-column: span 2; }
+@media (max-width: 1100px) {
+  .scards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scards > .scard:last-child:nth-child(n) { grid-column: auto; }
+  .scards > .scard:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .scards { grid-template-columns: minmax(0, 1fr); }
+  .scards > .scard:last-child:nth-child(odd) { grid-column: auto; }
+}
+.scard { display: flex; flex-direction: column; }
+.stag { align-self: flex-start; font-size: 11px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent); padding: 2px 9px; border-radius: 999px; }
+.scard .st { font-size: 18px; font-weight: 700; margin: 10px 0 4px; letter-spacing: -0.01em; }
+.scard .sx { color: var(--ink-2); font-size: 13.5px; margin: 0 0 14px; flex: 1; }
+.scard .sm { font-size: 12px; color: var(--ink-2); margin-bottom: 6px; }
+.cmp { display: grid; gap: 6px; }
+.crow { display: grid; grid-template-columns: 104px minmax(0, 1fr) 58px; gap: 10px; align-items: center; font-size: 12.5px; }
+.crow .cl { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crow .ct { height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
+.crow .ct i { display: block; height: 100%; border-radius: 5px; transform-origin: left; }
+.crow .cv { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+/* ---------- polish: serif headings, calm surfaces, scoreboard tiles, framed boards ---------- */
+body { background: radial-gradient(1100px 460px at 50% -160px, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%) no-repeat, var(--plane); }
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+h1, h2, .brand, .scard .st, .prow .ptitle, a.divecard .t, .fact .v { font-family: var(--serif); letter-spacing: 0; }
+h1 { font-size: 32px; margin: 6px 0 14px; }
+h2 { font-size: 17.5px; font-weight: 700; }
+.brand { font-size: 18px; }
+.card { border-radius: 16px; box-shadow: var(--shadow); }
+nav a { padding: 6px 12px; border-radius: 999px; }
+nav a.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--ink); }
+.section { font-size: 23px; margin: 46px 0 16px; }
+h2.section::after { content: ""; flex: 1; height: 1px; background: linear-gradient(to right, var(--axis), transparent); margin-left: 6px; }
+.hero { padding: 44px 38px 40px; border-radius: 20px; box-shadow: var(--shadow);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 11%, var(--surface)), var(--surface) 58%); }
+.hero h1 { font-size: 44px; line-height: 1.12; margin: 0 0 10px; }
+.hero p { font-size: 16.5px; }
+.hero .hk { opacity: .075; }
+/* headline numbers as one scoreboard instead of separate boxes */
+.tiles { gap: 0; background: var(--surface); border: 1px solid var(--ring); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+.tiles > .card { border: 0; border-radius: 0; background: transparent; box-shadow: 1px 0 0 var(--grid), 0 1px 0 var(--grid); padding: 20px 22px; }
+.tile .l { margin-top: 2px; line-height: 1.45; }
+@media (min-width: 721px) and (max-width: 1100px) {
+  .tiles > :last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+  .tiles > :last-child:nth-child(3n+2) { grid-column: span 2; }
+}
+.board { border-radius: 6px; box-shadow: 0 0 0 3px var(--surface-2), 0 0 0 4px var(--ring); }
+th { border-bottom-color: var(--axis); }
+tbody tr:last-child td { border-bottom: 0; }
+select, input, button { border-radius: 9px; }
+select, input { padding: 7px 10px; }
+button { padding: 7px 12px; }
+select:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg button { border-radius: 0; } .seg button:first-child { border-radius: 9px 0 0 9px; } .seg button:last-child { border-radius: 0 9px 9px 0; }
+#tip { border-radius: 9px; padding: 8px 11px; }
+.fact .v { font-size: 21px; }
+.prow .ptitle { font-size: 17.5px; margin: 0 0 8px; }
+.prow .pact b { font-weight: 650; }
+.scard .st { font-size: 19px; margin: 0 0 6px; }
+.sdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 9px; vertical-align: 2px; }
+.slegend { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--ink-2); font-size: 12.5px; margin: -4px 0 12px; }
+.slegend .sdot { margin-right: 6px; vertical-align: 0; }
+a.divecard .t { font-size: 18px; }
+footer { text-align: center; padding-top: 8px; }
+footer .fk { font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif; font-size: 18px; vertical-align: -2px; color: var(--accent); }
+/* very large screens: more room and slightly larger type instead of a narrow column */
+@media (min-width: 1800px) {
+  body { font-size: 16px; }
+  main, .bar, footer { max-width: 1520px; }
+  .sub { font-size: 13.5px; } .tile .l { font-size: 13.5px; }
+}
+/* motion: content rises in as it scrolls into view; charts draw themselves; numbers count up */
+nav a, button, .card { transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .anim .rv { opacity: 0; transform: translateY(8px); transition: opacity .28s ease var(--d, 0ms), transform .28s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms), border-color .18s ease; }
+  .anim .rv.in { opacity: 1; transform: none; }
+  .anim .rv .hbar .fill, .anim .rv .dbar .fill, .anim .rv .crow .ct i { transform: scaleX(0); transition: transform .9s cubic-bezier(.2, .7, .2, 1) calc(var(--d, 0ms) + 150ms); }
+  .anim .rv.in .hbar .fill, .anim .rv.in .dbar .fill, .anim .rv.in .crow .ct i { transform: scaleX(1); }
+  .anim .rv path.bar { transform: scaleY(0); transform-box: fill-box; transform-origin: bottom; transition: transform .8s cubic-bezier(.2, .7, .2, 1) calc(var(--d, 0ms) + 150ms); }
+  .anim .rv.in path.bar { transform: scaleY(1); }
+  .anim .rv path.ln { transition: stroke-dashoffset 1.6s cubic-bezier(.45, .1, .2, 1) calc(var(--d, 0ms) + 100ms); }
+  .anim .rv path.gap, .anim .rv path.area, .anim .rv circle.pt, .anim .rv svg .lbl { opacity: 0; transition: opacity .7s ease calc(var(--d, 0ms) + 900ms); }
+  .anim .rv.in path.gap { opacity: .35; }
+  .anim .rv.in circle.pt, .anim .rv.in svg .lbl, .anim .rv.in path.area { opacity: 1; }
+  a.divecard:hover { transform: translateY(-2px); }
+  .anim .rv.done, .anim .rv.done .hbar .fill, .anim .rv.done .dbar .fill, .anim .rv.done .crow .ct i, .anim .rv.done path.bar { opacity: 1; transform: none; transition: none; }
+  .anim .rv.done path.ln { stroke-dashoffset: 0 !important; transition: none; }
+  .anim .rv.done circle.pt, .anim .rv.done svg .lbl, .anim .rv.done path.area { opacity: 1; transition: none; }
+  .anim .rv.done path.gap { opacity: .35; transition: none; }
+}
+/* small screens */
+@media (max-width: 720px) {
+  .bar { flex-wrap: wrap; padding: 8px 14px 0; }
+  .progress { display: none; }
+  nav { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; margin: 0 -4px; }
+  nav::-webkit-scrollbar { display: none; }
+  main { padding: 18px 14px 48px; }
+  h1 { font-size: 26px; }
+  .hero { padding: 28px 20px 26px; border-radius: 16px; }
+  .hero::before { width: 70%; background-size: 32px 32px; }
+  .hero .hk { font-size: 150px; bottom: -26px; right: -6px; }
+  .hero h1 { font-size: 30px; }
+  .hero p { font-size: 15px; }
+  .journey .jv { font-size: 30px; }
+  .section { margin: 34px 0 12px; font-size: 20px; }
+  .card { padding: 14px; border-radius: 12px; }
+  .grid { gap: 14px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles > .card { padding: 14px; }
+  .scard .st { font-size: 18px; }
+  .tile .v, .big .v { font-size: 22px; }
+  .rgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .rgrid .card { padding: 12px 10px; }
+  .rating .v { font-size: 22px; }
+  .rating .k { font-size: 11px; }
+  .rating .b { font-size: 11.5px; line-height: 1.35; }
+  .seg { display: flex; width: 100%; }
+  .seg button { flex: 1; padding: 8px 6px; font-size: 13px; line-height: 1.3; }
+  .hbar, .dbar { grid-template-columns: minmax(0, 1fr) 64px !important; row-gap: 3px; margin: 9px 0; }
+  .hbar > span:first-child, .dbar > span:first-child { grid-column: 1 / -1; }
+  svg text, svg .lbl { font-size: 14px; }
+  .controls { margin-left: 0; }
+  .crow { grid-template-columns: 92px minmax(0, 1fr) 52px; }
+
+  .glist { display: block; }
+  .gtable { display: none; }
+  th, td { padding: 7px 8px; }
+  .lead { font-size: 14.5px; }
+}
+.pgroup { margin-top: 22px; }
+.pgroup > p.sub { margin-bottom: 10px; }
+/* phones: one vertical rhythm for every page - 16px between blocks, 44px before a new section */
+@media (max-width: 720px) {
+  main { display: flex; flex-direction: column; gap: 16px; }
+  main > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+  main > div:empty { display: none; }
+  main > a { align-self: flex-start; }
+  main > h2.section { margin-top: 28px !important; }
+  main > h2.section + p, main > h1 + p { margin-top: -8px !important; }
+  main > h1 { margin-top: 4px !important; }
+  main > .pgroup { margin-top: 10px !important; }
+  .grid, .scards, .jgrid, .facts, .dive, .plist, .posgrid { gap: 14px; }
+  .slegend { margin: 0 0 12px; }
+  .card > h2 { margin-bottom: 6px; }
+  .card > p.sub { margin-bottom: 14px; line-height: 1.55; }
+  .prow { gap: 14px; padding: 16px; }
+  table.routine tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+  table.routine tr:last-child { border-bottom: 0; padding-bottom: 0; }
+  table.routine td { display: block; border: 0; padding: 0; white-space: normal; }
+  table.routine td + td { margin-top: 2px; color: var(--ink-2); }
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="brand" href="#/"><span class="bk" aria-hidden="true">♞&#xFE0E;</span>Sreekar</a>
+  <nav><a href="#/" id="nav-o">Overview</a><a href="#/deep" id="nav-d">Deep dive</a><a href="#/coach" id="nav-i">Coach</a><a href="#/progress" id="nav-p">Progress</a><a href="#/log" id="nav-l">Log</a><a href="#/style" id="nav-s">Personality</a><a href="#/games" id="nav-g">All games</a></nav>
+  <div class="progress" id="progress"></div>
+</div></header>
+<main id="app"><div class="empty">Loading…</div></main>
+<footer><div class="strip" aria-hidden="true"></div><p><span class="fk" aria-hidden="true">♞&#xFE0E;</span> Games from chess.com's public archive · every move checked by Stockfish<span id="updated"></span></p></footer>
+<div id="tip"></div>
+<script>
+"use strict";
+const MATE = 10000;
+const CLS = {
+  best: { label: "Best", glyph: "★", css: "c-best", color: "var(--good)" },
+  good: { label: "Good", glyph: "", css: "c-good", color: "var(--ink-2)" },
+  inaccuracy: { label: "Inaccuracy", glyph: "?!", css: "c-inaccuracy", color: "var(--warn)" },
+  mistake: { label: "Mistake", glyph: "?", css: "c-mistake", color: "var(--serious)" },
+  blunder: { label: "Blunder", glyph: "??", css: "c-blunder", color: "var(--crit)" },
+};
+let INDEX = null, STATS = null, STYLE = null, COACH = null, IMPROVE = null, RATINGS = null, INDEX_READY = null, KICK_INDEX = () => {};
+const byId = {};
+const $app = document.getElementById("app");
+const tip = document.getElementById("tip");
+
+// ---------- helpers ----------
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k === "style") e.style.cssText = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null) e.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return e;
+};
+const svgEl = (tag, attrs = {}) => {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+};
+const fmt = (n, d = 1) => n == null ? "–" : Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtInt = n => n == null ? "–" : Number(n).toLocaleString();
+const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "–";
+function fmtEval(cp) {
+  if (cp == null) return "";
+  if (Math.abs(cp) >= MATE - 500) { const n = MATE - Math.abs(cp); return n === 0 ? (cp > 0 ? "1-0" : "0-1") : (cp > 0 ? "+M" : "−M") + n; }
+  const v = cp / 100; return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+}
+const winPct = cp => { const c = Math.max(-1000, Math.min(1000, cp)); return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * c)) - 1); };
+addEventListener("scroll", () => hideTip(), { passive: true });
+document.addEventListener("pointerdown", e => { if (!(e.target.closest && e.target.closest("svg"))) hideTip(); });
+function showTip(evt, title, rows) {
+  tip.replaceChildren(el("div", { class: "t" }, title),
+    ...rows.map(([color, name, val]) => el("div", { class: "r" }, el("i", { style: `background:${color}` }), el("b", {}, val), el("span", {}, name))));
+  tip.style.display = "block";
+  const x = Math.min(evt.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + "px"; tip.style.top = (evt.clientY + 14) + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+function tableView(headers, rows) {
+  return el("details", { class: "tv" }, el("summary", {}, "Show as table"),
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, headers.map(h => el("th", {}, h)))),
+      el("tbody", {}, rows.map(r => el("tr", {}, r.map(c => el("td", {}, c))))))));
+}
+function legend(items) { // [color, name, kind]
+  return el("div", { class: "legend" }, items.map(([c, n, kind]) => el("span", {}, el("i", { class: kind === "line" ? "ln" : "", style: `background:${c}` }), n)));
+}
+
+// ---------- charts ----------
+const narrow = () => innerWidth < 720;
+function lineChart({ labels, series, yFmt = v => fmt(v, 0), yMin, yMax, height = 220, width = null }) {
+  const W = width ?? (narrow() ? 420 : 640), H = height, L = narrow() ? 50 : 44, R = narrow() ? 78 : 64, T = 12, B = narrow() ? 30 : 26;
+  const vals = series.flatMap(s => s.values).filter(v => v != null);
+  let lo = yMin ?? Math.min(...vals), hi = yMax ?? Math.max(...vals);
+  let step = null;
+  if (yMin == null || yMax == null) {   // round ticks: steps of 1, 2, 2.5 or 5 x 10^k
+    const raw = ((hi - lo) || 10) / 4, mag = 10 ** Math.floor(Math.log10(raw));
+    step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw);
+    if (yMin == null) lo = Math.floor(lo / step) * step;
+    if (yMax == null) hi = Math.ceil(hi / step) * step;
+    if (hi === lo) hi = lo + step;
+  }
+  const x = i => L + (labels.length < 2 ? 0 : i * (W - L - R) / (labels.length - 1));
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img" });
+  const ticks = step ? Math.round((hi - lo) / step) : 4;
+  for (let k = 0; k <= ticks; k++) {
+    const v = lo + (hi - lo) * k / ticks;
+    svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)", "stroke-width": 1 }));
+    const t = svgEl("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }); t.textContent = yFmt(v); svg.append(t);
+  }
+  const xstep = Math.max(1, Math.ceil(labels.length / (narrow() ? 4 : 7)));
+  labels.forEach((lb, i) => { if (i % xstep === 0 || i === labels.length - 1) {
+    const t = svgEl("text", { x: x(i), y: H - 8, "text-anchor": "middle" }); t.textContent = lb; svg.append(t); } });
+  const ends = [];
+  series.forEach(s => {
+    let d = "", pen = false;
+    s.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); pen = true; });
+    svg.append(svgEl("path", { d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", class: "ln" }));
+    s.values.forEach((v, i) => { // a month with no neighbours would otherwise be invisible
+      if (v != null && s.values[i - 1] == null && s.values[i + 1] == null)
+        svg.append(svgEl("circle", { cx: x(i), cy: y(v), r: 4, fill: s.color, stroke: "var(--surface)", "stroke-width": 2 }));
+    });
+    const li = s.values.map((v, i) => v == null ? -1 : i).filter(i => i >= 0).pop();
+    if (li != null) ends.push({ yy: y(s.values[li]), name: s.short ?? s.name, color: s.color });
+  });
+  ends.sort((a, b) => a.yy - b.yy);
+  for (let k = 1; k < ends.length; k++) if (ends[k].yy - ends[k - 1].yy < 13) ends[k].yy = ends[k - 1].yy + 13;
+  ends.forEach(e => { const t = svgEl("text", { x: W - R + 6, y: e.yy + 4, class: "lbl" }); t.textContent = e.name; svg.append(t); });
+  const cross = svgEl("line", { y1: T, y2: H - B, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
+  svg.append(cross);
+  const hit = svgEl("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent" });
+  hit.addEventListener("pointermove", ev => {
+    const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(labels.length - 1, Math.round((px - L) / ((W - L - R) / Math.max(1, labels.length - 1)))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    showTip(ev, labels[i], series.map(s => [s.color, s.name, s.values[i] == null ? "–" : yFmt(s.values[i])]));
+  });
+  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+  svg.append(hit);
+  const box = el("div");
+  if (series.length > 1) box.append(legend(series.map(s => [s.color, s.name, "line"])));
+  box.append(svg);
+  return box;
+}
+// ---------- time-axis line chart: real dates on x; dashed where there were no games ----------
+function timeChart({ series, yFmt = v => fmtInt(Math.round(v)), height = 260, width = null, gapDays = 45, hold = true }) {
+  const pts = series.flatMap(s => s.points);
+  if (!pts.length) return el("div", { class: "empty" }, "No games");
+  const W = width ?? (narrow() ? 420 : 640), H = height, L = narrow() ? 52 : 48, T = 14, B = narrow() ? 30 : 28;
+  const endText = se => se.points.length ? `${se.short ?? se.name} ${yFmt(se.points[se.points.length - 1][1])}` : "";
+  const R = 16 + Math.ceil(Math.max(0, ...series.map(se => endText(se).length)) * (narrow() ? 8.6 : 6.8));
+  const t0 = Math.min(...pts.map(p => p[0])), t1 = Math.max(...pts.map(p => p[0]));
+  let lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  const raw = ((hi - lo) || 10) / 5, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) hi = lo + step;
+  const x = t => L + (t1 === t0 ? (W - L - R) / 2 : (t - t0) / (t1 - t0) * (W - L - R));
+  const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img" });
+  for (let k = 0, n = Math.round((hi - lo) / step); k <= n; k++) {
+    const v = lo + k * step;
+    svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: k ? "var(--grid)" : "var(--axis)", "stroke-width": 1 }));
+    const tx = svgEl("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }); tx.textContent = yFmt(v); svg.append(tx);
+  }
+  const y0 = new Date(t0 * 1000).getFullYear(), y1 = new Date(t1 * 1000).getFullYear();
+  const every = (y1 - y0) > 4 && narrow() ? 2 : 1;
+  for (let yr = y0 + 1; yr <= y1; yr++) {
+    if ((yr - y0 - 1) % every) continue;
+    const t = new Date(yr, 0, 1).getTime() / 1000, xx = x(t);
+    svg.append(svgEl("line", { x1: xx, x2: xx, y1: H - B, y2: H - B + 4, stroke: "var(--axis)" }));
+    const tx = svgEl("text", { x: xx, y: H - 8, "text-anchor": "middle" }); tx.textContent = yr; svg.append(tx);
+  }
+  const ends = [];
+  series.forEach(se => {
+    const P = se.points; if (!P.length) return;
+    let run = [P[0]];
+    const flush = () => {
+      if (run.length > 1) svg.append(svgEl("path", { class: "ln", d: run.map((q, i) => (i ? "L" : "M") + x(q[0]).toFixed(1) + "," + y(q[1]).toFixed(1)).join(""),
+        fill: "none", stroke: se.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      else svg.append(svgEl("circle", { class: "pt", cx: x(run[0][0]), cy: y(run[0][1]), r: 3, fill: se.color }));
+    };
+    for (let i = 1; i < P.length; i++) {
+      if (P[i][0] - P[i - 1][0] > gapDays * 86400) {
+        flush();
+        svg.append(svgEl("path", { class: "gap", d: `M${x(P[i - 1][0]).toFixed(1)},${y(P[i - 1][1]).toFixed(1)}L${x(P[i][0]).toFixed(1)},${y(P[i][1]).toFixed(1)}`,
+          fill: "none", stroke: se.color, "stroke-width": 1.5, "stroke-dasharray": "2 6", opacity: .35 }));
+        run = [P[i]];
+      } else run.push(P[i]);
+    }
+    flush();
+    const last = P[P.length - 1];
+    ends.push({ yy: y(last[1]), name: endText(se), color: se.color });
+  });
+  ends.sort((a, b) => a.yy - b.yy);
+  for (let k = 1; k < ends.length; k++) if (ends[k].yy - ends[k - 1].yy < 14) ends[k].yy = ends[k - 1].yy + 14;
+  ends.forEach(e => { const tx = svgEl("text", { x: W - R + 8, y: e.yy + 4, class: "lbl" }); tx.textContent = e.name; svg.append(tx); });
+  // hover: crosshair + each series' value at that date
+  const cross = svgEl("line", { y1: T, y2: H - B, stroke: "var(--axis)", "stroke-width": 1, visibility: "hidden" });
+  const dots = series.map(se => svgEl("circle", { r: 4.5, fill: se.color, stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }));
+  svg.append(cross, ...dots);
+  const valueAt = (P, t) => {
+    let lo2 = 0, hi2 = P.length - 1, best = -1;
+    while (lo2 <= hi2) { const m = (lo2 + hi2) >> 1; if (P[m][0] <= t) { best = m; lo2 = m + 1; } else hi2 = m - 1; }
+    if (hold) return best >= 0 ? P[best] : null;
+    const cand = [P[best], P[best + 1]].filter(Boolean).sort((a, b) => Math.abs(a[0] - t) - Math.abs(b[0] - t))[0];
+    return cand && Math.abs(cand[0] - t) <= 20 * 86400 ? cand : null;
+  };
+  const hit = svgEl("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent" });
+  hit.addEventListener("pointermove", ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    const t = t0 + Math.max(0, Math.min(1, (px - L) / (W - L - R))) * (t1 - t0);
+    cross.setAttribute("x1", x(t)); cross.setAttribute("x2", x(t)); cross.setAttribute("visibility", "visible");
+    const rows = series.map((se, i) => {
+      const q = valueAt(se.points, t);
+      if (q) { dots[i].setAttribute("cx", x(hold ? t : q[0])); dots[i].setAttribute("cy", y(q[1])); dots[i].setAttribute("visibility", "visible"); }
+      else dots[i].setAttribute("visibility", "hidden");
+      return [se.color, se.name, q ? yFmt(q[1]) : "–"];
+    });
+    showTip(ev, new Date(t * 1000).toLocaleDateString(undefined, { month: "short", year: "numeric" }), rows);
+  });
+  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); dots.forEach(d => d.setAttribute("visibility", "hidden")); hideTip(); });
+  svg.append(hit);
+  return svg;
+}
+const TC_COLOR = { bullet: "var(--s1)", blitz: "var(--s2)", rapid: "var(--s3)" };
+const TC_PIECE = { bullet: "♘\uFE0E", blitz: "♗\uFE0E", rapid: "♖\uFE0E" };
+let JID = 0;
+const JG = {};
+function journeyGames(tc) { return JG[tc] || (JG[tc] = ((RATINGS && RATINGS[tc]) || []).map(([end, myRating]) => ({ end, myRating }))); }
+// rating after every game in one time control; x = games played, so long breaks don't break the line
+function journeyChart(tc, { height = 150, width = null } = {}) {
+  const gs = journeyGames(tc), n = gs.length;
+  if (n < 2) return el("div", { class: "empty" }, "Not enough games");
+  const W = width ?? (narrow() ? 420 : 360), H = height, L = narrow() ? 46 : 38, R = 10, T = 22, B = 24;
+  const vals = gs.map(g => g.myRating);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const raw = ((hi - lo) || 50) / 4, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) hi = lo + step;
+  const x = i => L + (i / (n - 1)) * (W - L - R), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": `${cap(tc)} rating over ${n} games` });
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v === lo ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+    const tx = svgEl("text", { x: L - 7, y: y(v) + 4, "text-anchor": "end" }); tx.textContent = fmtInt(v); svg.append(tx);
+  }
+  // year markers at the first game of each year; years too close together share one label ("2020–23")
+  const marks = [];
+  gs.forEach((g, i) => {
+    const yr = new Date(g.end * 1000).getFullYear();
+    if (i && new Date(gs[i - 1].end * 1000).getFullYear() === yr) return;
+    marks.push({ x: x(i), yr });
+    svg.append(svgEl("line", { x1: x(i), x2: x(i), y1: H - B, y2: H - B + 4, stroke: "var(--axis)" }));
+  });
+  const cw = narrow() ? 9 : 6.6, gap = narrow() ? 16 : 12, groups = [];
+  const lab = g => g.first === g.last ? String(g.first) : `${g.first}–${String(g.last).slice(2)}`;
+  const at = g => Math.min(g.x, W - R - lab(g).length * cw);   // labels stay inside the chart
+  for (const m of marks) {
+    const g = groups[groups.length - 1], c = { x: m.x, first: m.yr, last: m.yr };
+    if (g && at(c) < at(g) + lab(g).length * cw + gap) g.last = m.yr;   // too close: share one label
+    else groups.push(c);
+  }
+  // merging can widen a label into the one before it; merge again until nothing overlaps
+  for (let k = groups.length - 1; k > 0; k--) {
+    const p2 = groups[k - 1], g = groups[k];
+    if (at(g) < at(p2) + lab(p2).length * cw + gap) { p2.last = g.last; groups.splice(k, 1); k = groups.length; }
+  }
+  groups.forEach(g => {
+    const tx = svgEl("text", { x: at(g), y: H - 6, "text-anchor": "start" }); tx.textContent = lab(g); svg.append(tx);
+  });
+  // line (thinned to ~one point per pixel; peak and last game always kept)
+  const every = Math.max(1, Math.floor(n / 360));
+  let pk = 0; vals.forEach((v, i) => { if (v > vals[pk]) pk = i; });
+  const idx = [...new Set([...Array(Math.ceil(n / every)).keys()].map(k => k * every).concat([pk, n - 1]))].filter(i => i < n).sort((a, b) => a - b);
+  const d = idx.map((i, k) => (k ? "L" : "M") + x(i).toFixed(1) + "," + y(vals[i]).toFixed(1)).join("");
+  const gid = "jg" + (++JID);
+  const grad = svgEl("linearGradient", { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 });
+  grad.append(svgEl("stop", { offset: "0%", "stop-color": TC_COLOR[tc], "stop-opacity": .22 }), svgEl("stop", { offset: "100%", "stop-color": TC_COLOR[tc], "stop-opacity": 0 }));
+  const defs = svgEl("defs"); defs.append(grad); svg.append(defs);
+  svg.append(svgEl("path", { class: "area", d: d + `L${x(n - 1).toFixed(1)},${y(lo)}L${x(0).toFixed(1)},${y(lo)}Z`, fill: `url(#${gid})` }));
+  svg.append(svgEl("path", { class: "ln", d, fill: "none", stroke: TC_COLOR[tc], "stroke-width": 1.75, "stroke-linejoin": "round" }));
+  // peak and now
+  svg.append(svgEl("circle", { class: "pt", cx: x(pk), cy: y(vals[pk]), r: 3.5, fill: "var(--surface)", stroke: TC_COLOR[tc], "stroke-width": 2 }));
+  const pt = svgEl("text", { class: "lbl", x: Math.min(Math.max(x(pk), L + 30), W - R - 30), y: y(vals[pk]) - 8, "text-anchor": "middle" });
+  pt.textContent = `peak ${fmtInt(vals[pk])}`; svg.append(pt);
+  svg.append(svgEl("circle", { class: "pt", cx: x(n - 1), cy: y(vals[n - 1]), r: 3.5, fill: TC_COLOR[tc], stroke: "var(--surface)", "stroke-width": 2 }));
+  // hover
+  const cross = svgEl("line", { y1: T, y2: H - B, stroke: "var(--axis)", visibility: "hidden" });
+  const dot = svgEl("circle", { r: 4.5, fill: TC_COLOR[tc], stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" });
+  const hit = svgEl("rect", { x: L, y: 0, width: W - L - R, height: H, fill: "transparent" });
+  const onPoint = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1)))), g = gs[i];
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(g.myRating)); dot.setAttribute("visibility", "visible");
+    showTip(ev, `${cap(tc)} game ${fmtInt(i + 1)} of ${fmtInt(n)}`, [[TC_COLOR[tc], fmtDate(g.end), fmtInt(g.myRating)]]);
+  };
+  hit.addEventListener("pointermove", onPoint);
+  hit.addEventListener("pointerdown", onPoint);
+  hit.addEventListener("pointerleave", ev => { if (ev.pointerType === "touch") return;  // a tap keeps its tooltip until the next tap or scroll
+    cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); hideTip(); });
+  svg.append(cross, dot, hit);
+  return svg;
+}
+function journeyCard(tc) {
+  const gs = journeyGames(tc); if (gs.length < 2) return null;
+  const vals = gs.map(g => g.myRating), now = vals[vals.length - 1];
+  let pk = 0; vals.forEach((v, i) => { if (v > vals[pk]) pk = i; });
+  const mon = t => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  return el("div", { class: "card journey", style: `--c:${TC_COLOR[tc]}` },
+    el("div", { class: "jh" }, el("span", { class: "jp", "aria-hidden": "true" }, TC_PIECE[tc]), el("span", { class: "jn" }, cap(tc)), el("span", { class: "jg" }, `${fmtInt(gs.length)} games`)),
+    el("div", { class: "jv" }, el("span", { class: "countup" }, fmtInt(now)), el("small", {}, "now")),
+    el("div", { class: "jm" }, pk === 0
+      ? `Started at ${fmtInt(vals[0])} in ${mon(gs[0].end)}, which is still the peak`
+      : [`Peak ${fmtInt(vals[pk])} in ${mon(gs[pk].end)}`, el("br"), `Started at ${fmtInt(vals[0])} in ${mon(gs[0].end)}`]),
+    journeyChart(tc, { height: narrow() ? 190 : 170 }));
+}
+function journeys() {
+  const cards = ["bullet", "blitz", "rapid"].map(journeyCard).filter(Boolean);
+  return cards.length ? el("div", { class: "jgrid" }, cards) : null;
+}
+function accuracyPoints() {
+  return STATS.months.filter(m => m.n).map(m => { const [yy, mm] = m.m.split("-").map(Number); return { t: new Date(yy, mm - 1, 15).getTime() / 1000, m }; });
+}
+
+// ---------- how Sreekar plays: one card per trait, Sreekar vs opponents ----------
+function cmpBars(rows, unit) { // rows: [label, value, color]
+  const max = Math.max(...rows.map(r => r[1])) || 1;
+  return el("div", { class: "cmp" }, rows.map(([lab, v, c]) => el("div", { class: "crow" },
+    el("span", { class: "cl" }, lab),
+    el("div", { class: "ct" }, el("i", { style: `width:${(100 * v / max).toFixed(1)}%;background:${c}` })),
+    el("span", { class: "cv" }, (Number.isInteger(v) ? fmtInt(v) : fmt(v)) + unit))));
+}
+function styleCards() {
+  const S = STYLE, T = STATS;
+  if (!S || !S.aggression) return null;
+  const a = S.aggression, r = S.risk, al = S.alertness, ks = S.kingSafety, rs = S.resilience, rp = S.repertoire, tm = S.time;
+  const fast = (tm.buckets || []).find(b => b.k === "<1s");
+  const tilt = k => (T.tilt || []).find(x => x.k === k);
+  const tL = tilt("after a loss"), tW = tilt("after a win"), t3 = tilt("after 3+ losses in a row");
+  const ME = "var(--s1)", OPP = "var(--gray)";
+  const vs = (label, me, opp, unit = "%") => ({ label, bars: [["Sreekar", me, ME], ["Opponents", opp, OPP]], unit });
+  const sacMe = +(r.sacSoundPer100.me + r.sacSpecPer100.me).toFixed(1), sacOpp = +(r.sacSoundPer100.opp + r.sacSpecPer100.opp).toFixed(1);
+  const oppConv = rs.savedShare != null ? +(100 - rs.savedShare).toFixed(1) : null;   // their conversion = the share of your lost games you didn't save
+  const oppSaved = rs.convertedShare != null ? +(100 - rs.convertedShare).toFixed(1) : null;
+  const e4 = (rp.firstMoves || []).find(m => m[0] === "e4");
+  const C = [];
+  C.push({ tag: "style", title: "Plays on the attack", text: `Gives check on ${fmt(a.checks.me)}% of moves, about ${fmt(a.checks.me / a.checks.opp, 1)}× as often as opponents, and captures more (${fmt(a.captures.me)}% of moves vs ${fmt(a.captures.opp)}%).${sacMe <= sacOpp ? ` Yet it is low-risk attacking: fewer sacrifices than opponents, and a gambit in only ${fmt(r.gambitShare)}% of games.` : ""}`,
+    ...vs("Moves that give check", a.checks.me, a.checks.opp) });
+  if (fast && fast.me.share < fast.opp.share) C.push({ tag: "style", title: "Thinks before moving", text: `Only ${fmt(fast.me.share)}% of moves are made in under a second, against ${fmt(fast.opp.share)}% for opponents.`,
+    ...vs("Moves made in under a second", fast.me.share, fast.opp.share) });
+  if (e4 && rp.firstMovesTotal) C.push({ tag: "style", title: "Loyal to 1.e4", text: `Opens with 1.e4 in ${fmtInt(e4[1])} of ${fmtInt(rp.firstMovesTotal)} games as White.${(rp.vsE4 || []).length > 1 ? ` Against 1.e4 the usual answers are 1...${rp.vsE4[0][0]} and 1...${rp.vsE4[1][0]}.` : ""}`,
+    label: "First move as White", bars: [["1.e4", e4[1], ME], ["Anything else", rp.firstMovesTotal - e4[1], OPP]], unit: "" });
+  C.push({ tag: al.punish.me >= al.punish.opp ? "strength" : "watch", title: al.punish.me >= al.punish.opp ? "Punishes mistakes" : "Misses opponents' mistakes",
+    text: `When an opponent makes a mistake, finds a good reply ${fmt(al.punish.me)}% of the time. Opponents manage ${fmt(al.punish.opp)}% in return.`,
+    ...vs("Opponent mistakes punished", al.punish.me, al.punish.opp) });
+  C.push({ tag: ks.castledShare.me >= ks.castledShare.opp ? "strength" : "watch", title: "Keeps the king safe", text: `Castles in ${fmt(ks.castledShare.me)}% of games, usually by move ${ks.castleMoveMedian.me}. Opponents castle in ${fmt(ks.castledShare.opp)}%.`,
+    ...vs("Games where the king castled", ks.castledShare.me, ks.castledShare.opp) });
+  if (tL && tW && t3 && tL.score >= tW.score - 1 && t3.score >= tW.score - 1) C.push({ tag: "strength", title: "Unshaken by losses",
+    text: `Scores ${fmt(tL.score)}% in the game right after a loss and ${fmt(t3.score)}% after three losses in a row, no worse than after a win (${fmt(tW.score)}%).`,
+    label: "Score in the next game", bars: [["After a loss", tL.score, ME], ["After 3+ losses", t3.score, ME], ["After a win", tW.score, OPP]], unit: "%" });
+  if (oppConv != null) C.push({ tag: rs.convertedShare >= oppConv ? "strength" : "watch", title: rs.convertedShare >= oppConv ? "Closes out wins" : "Lets winning games slip",
+    text: `Reached a winning position (+5 or better) in ${fmtInt(rs.reachedWon)} games and won ${fmt(rs.convertedShare)}% of them. Opponents convert ${fmt(oppConv)}% of theirs.`,
+    ...vs("Winning positions turned into wins", rs.convertedShare, oppConv) });
+  const tb = tm.timeoutLossState || {}, tw = tm.timeoutWinState || {};
+  if (tb.better != null && tw.worse != null) C.push({ tag: tb.better > tw.worse ? "watch" : "strength", title: tb.better > tw.worse ? "Races the clock" : "Good with the clock",
+    text: `Has lost on time from a better position ${fmtInt(tb.better)} times. Opponents did that ${fmtInt(tw.worse)} times in the same games.`,
+    ...vs("Losses on time while ahead", tb.better, tw.worse, "") });
+  if (oppSaved != null) C.push({ tag: rs.savedShare >= oppSaved ? "strength" : "watch", title: rs.savedShare >= oppSaved ? "Fights back from lost positions" : "Rarely saves lost positions",
+    text: `Drew or won ${fmt(rs.savedShare)}% of games after being clearly lost (−5 or worse). Opponents saved ${fmt(oppSaved)}% from the same spot.`,
+    ...vs("Lost positions saved", rs.savedShare, oppSaved) });
+  const TAG = { strength: ["Strength", "var(--good)"], style: ["Style", "var(--s1)"], watch: ["Watch-out", "var(--warn)"] };
+  const order = { style: 0, strength: 1, watch: 2 };
+  C.sort((x, y) => order[x.tag] - order[y.tag]);
+  const dot = t => el("i", { class: "sdot", style: `background:${TAG[t][1]}`, title: TAG[t][0], role: "img", "aria-label": TAG[t][0] });
+  return el("div", {},
+    el("div", { class: "slegend" }, ["style", "strength", "watch"].filter(t => C.some(c => c.tag === t)).map(t => el("span", {}, dot(t), TAG[t][0]))),
+    el("div", { class: "scards" }, C.map(c => el("div", { class: "card scard" },
+      el("div", { class: "st" }, dot(c.tag), c.title),
+      el("p", { class: "sx" }, c.text),
+      el("div", { class: "sm" }, c.label), cmpBars(c.bars, c.unit)))));
+}
+
+// ---------- animations ----------
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let REVEAL = null, REVEAL_STOP = null;
+function drawIn(root) { // prepare line charts so they draw themselves in
+  if (!document.documentElement.classList.contains("anim")) return;
+  root.querySelectorAll("path.ln").forEach(pth => {
+    const len = pth.getTotalLength ? pth.getTotalLength() : 0;
+    if (!len) return;
+    pth.style.transition = "none"; pth.style.strokeDasharray = len; pth.style.strokeDashoffset = len;
+    pth.getBoundingClientRect();
+    requestAnimationFrame(() => requestAnimationFrame(() => { pth.style.transition = ""; pth.style.strokeDashoffset = 0; }));
+  });
+}
+function countUp(e) {
+  const final = e.textContent, m = final.match(/^([\d,]+)(\.\d+)?(.*)$/);
+  if (!m) return;
+  const target = parseFloat((m[1] + (m[2] || "")).replace(/,/g, "")), dec = m[2] ? m[2].length - 1 : 0, start = performance.now(), dur = 650;
+  const tick = now => {
+    const k = Math.min(1, (now - start) / dur), v = target * (1 - Math.pow(1 - k, 3));
+    e.textContent = k < 1 ? v.toLocaleString(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3] : final;
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  setTimeout(() => { e.textContent = final; }, dur + 150);
+}
+function animateIn() {
+  const root = document.documentElement;
+  if (REVEAL) { REVEAL.disconnect(); REVEAL = null; }
+  if (REVEAL_STOP) { REVEAL_STOP(); REVEAL_STOP = null; }
+  if (reduceMotion() || !("IntersectionObserver" in window) || new URLSearchParams(location.search).has("audit")) { root.classList.remove("anim"); return; }
+  root.classList.add("anim");
+  const targets = [...$app.querySelectorAll(".hero, h1, h2.section, .card")].filter(e => !e.parentElement.closest(".card"));
+  targets.forEach(e => e.classList.add("rv"));
+  const reveal = e => {
+    if (e.classList.contains("in")) return;
+    const sib = [...e.parentElement.children].filter(c => c.classList.contains("rv")).indexOf(e);
+    const d = Math.min(Math.max(sib, 0) % 4, 3) * 35;
+    e.style.setProperty("--d", `${d}ms`);
+    e.classList.add("in");
+    setTimeout(() => e.classList.add("done"), 2600 + d);  // fail-safe: content can never stay hidden
+    if (e.querySelector("path.ln")) drawIn(e);
+    e.querySelectorAll(".countup").forEach(countUp);
+    if (REVEAL) REVEAL.unobserve(e);
+  };
+  // reveal whatever is on screen: now, on every scroll or resize, and via the observer as a backup
+  let pending = targets.slice();
+  const check = () => {
+    const vh = innerHeight || document.documentElement.clientHeight;
+    pending = pending.filter(e => {
+      if (!e.isConnected || e.classList.contains("in")) return false;
+      const r = e.getBoundingClientRect();
+      if (r.top < vh * 0.97 && r.bottom > 0) { reveal(e); return false; }
+      return true;
+    });
+    if (!pending.length) stopChecks();
+  };
+  const stopChecks = () => { removeEventListener("scroll", check); removeEventListener("resize", check); };
+  if (REVEAL_STOP) REVEAL_STOP();
+  REVEAL_STOP = stopChecks;
+  addEventListener("scroll", check, { passive: true });
+  addEventListener("resize", check, { passive: true });
+  check();
+  const obs = REVEAL = new IntersectionObserver(entries => entries.forEach(en => { if (en.isIntersecting) reveal(en.target); }),
+    { rootMargin: "0px 0px -3% 0px", threshold: 0.01 });
+  pending.forEach(e => obs.observe(e));
+}
+addEventListener("beforeprint", () => $app.querySelectorAll(".rv").forEach(e => e.classList.add("in")));
+
+function barPath(x, y, w, h, r) { // rounded top corners, anchored at baseline
+  r = Math.min(r, w / 2, h); if (h <= 0) return "";
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+function barChart({ cats, series, yFmt = v => fmt(v, 1), height = 220, extra = () => [], yMax }) {
+  const W = narrow() ? 420 : 640, L = narrow() ? 50 : 44, R = 10, T = 12;
+  const bwLab = (W - L - R) / cats.length, cwLab = narrow() ? 7.6 : 5.9;
+  // long category labels wrap (at spaces, or after an ellipsis) onto up to three lines
+  const maxCh = Math.max(4, Math.floor((bwLab - 6) / cwLab));
+  const split = c => { c = String(c); if (c.length <= maxCh) return [c];
+    const toks = c.split(/(?<=…)| /), lines = [""];
+    toks.forEach(t => { const cur = lines[lines.length - 1], glue = cur && !cur.endsWith("…") ? " " : "";
+      if (!cur || (cur + glue + t).length <= maxCh || lines.length === 3) lines[lines.length - 1] = cur + glue + t; else lines.push(t); });
+    return lines; };
+  const labs = cats.map(split), nLines = Math.max(...labs.map(l => l.length)), lineH = narrow() ? 16 : 13;
+  const B = (narrow() ? 30 : 26) + (nLines - 1) * lineH, H = height + (nLines - 1) * lineH;
+  const hi = yMax ?? (Math.max(...series.flatMap(s => s.values).filter(v => v != null)) * 1.1 || 1);
+  const y = v => T + (hi - v) / hi * (H - T - B);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img" });
+  for (let k = 0; k <= 4; k++) { const v = hi * k / 4;
+    svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: k ? "var(--grid)" : "var(--axis)", "stroke-width": 1 }));
+    const t = svgEl("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }); t.textContent = yFmt(v); svg.append(t); }
+  const bw = (W - L - R) / cats.length, gap = 2, inner = Math.min(bw * 0.75, series.length * 34);
+  const w = (inner - gap * (series.length - 1)) / series.length;
+  cats.forEach((c, ci) => {
+    const x0 = L + ci * bw + (bw - inner) / 2;
+    const g = svgEl("g", { tabindex: 0 });
+    series.forEach((s, si) => { const v = s.values[ci]; if (v == null) return;
+      g.append(svgEl("path", { d: barPath(x0 + si * (w + gap), y(v), w, y(0) - y(v), 4), fill: s.color, class: "bar" })); });
+    g.append(svgEl("rect", { x: L + ci * bw, y: T, width: bw, height: H - T - B, fill: "transparent" }));
+    const tipOn = ev => { g.style.opacity = .85; showTip(ev, c, [...series.map(s => [s.color, s.name, s.values[ci] == null ? "–" : yFmt(s.values[ci])]), ...extra(ci)]); };
+    g.addEventListener("pointermove", tipOn);
+    g.addEventListener("pointerleave", () => { g.style.opacity = 1; hideTip(); });
+    svg.append(g);
+    const widest = Math.max(...labs.flat().map(l => l.length)) * cwLab + 6;
+    const every = Math.max(1, Math.ceil(Math.max(narrow() ? 26 : 20, widest) / bw));   // skip labels that would still collide
+    if (ci % every === 0) labs[ci].forEach((line, li) => { const t = svgEl("text", { x: L + ci * bw + bw / 2, y: H - B + (narrow() ? 22 : 18) + li * lineH, "text-anchor": "middle" }); t.textContent = line; svg.append(t); });
+  });
+  const box = el("div");
+  if (series.length > 1) box.append(legend(series.map(s => [s.color, s.name, "box"])));
+  box.append(svg);
+  return box;
+}
+function hbars(rows, color = "var(--s1)", labelW = 170) { // rows: [label, value, display]
+  const max = Math.max(...rows.map(r => r[1])) || 1;
+  return el("div", {}, rows.map(([lab, v, disp]) => el("div", { class: "hbar", style: `grid-template-columns:${labelW}px 1fr 60px` }, el("span", {}, lab),
+    el("div", { class: "track" }, el("div", { class: "fill", style: `width:${(100 * v / max).toFixed(1)}%;background:${color}` })),
+    el("span", { class: "n" }, disp ?? fmtInt(v)))));
+}
+function wdl(r) {
+  const n = r.w + r.d + r.l || 1;
+  const box = el("div", { class: "wdl", title: `${r.w} W / ${r.d} D / ${r.l} L` },
+    el("span", { style: `width:${100 * r.w / n}%;background:var(--s1)` }),
+    el("span", { style: `width:${100 * r.d / n}%;background:var(--gray)` }),
+    el("span", { style: `width:${100 * r.l / n}%;background:var(--s2)` }));
+  return box;
+}
+const nameCharts = (root, fallback) => { root.querySelectorAll('svg[role="img"]:not([aria-label])').forEach(v => {
+  const c = v.closest(".card"), h = c && c.querySelector("h2"); v.setAttribute("aria-label", "Chart: " + ((h && h.textContent) || fallback || "data")); }); return root; };
+const card = (title, sub, ...body) => nameCharts(el("div", { class: "card" }, el("h2", {}, title), sub ? el("p", { class: "sub" }, sub) : null, ...body), title);
+
+// ---------- data ----------
+// The games list arrives as columns, with repeated text (openings, results...) stored once in a table.
+function decodeGames(d) {
+  const keys = Object.keys(d.cols), tab = new Set(d.tables), out = new Array(d.n);
+  for (let i = 0; i < d.n; i++) {
+    const g = {};
+    for (const k of keys) {
+      const c = d.cols[k];
+      if (k === "my") { const m = c[i]; g.my = { best: m[0], good: m[1], inaccuracy: m[2], mistake: m[3], blunder: m[4] }; }
+      else g[k] = tab.has(k) ? c[0][c[1][i]] : c[i];
+    }
+    out[i] = g;
+  }
+  return out;
+}
+const DATA = {}, GAME_FILE = {};
+const getJson = u => DATA[u] || (DATA[u] = fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); }));
+const optJson = u => getJson(u).catch(() => null);
+// Every request starts at once; a page waits only for the files it draws (page = first part of the address).
+async function loadData(page) {
+  const first = !DATA["data/stats.json"];
+  const ps = getJson("data/stats.json"), pst = optJson("data/style.json"), pc = optJson("data/coach.json"),
+    pr = getJson("data/ratings.json"), pim = optJson("data/improve.json");
+  if (first) {
+    pr.then(r => { RATINGS = r; }, () => {}); pim.then(im => { IMPROVE = im; });
+    INDEX_READY = new Promise(go => { KICK_INDEX = go; }).then(() => fetch("data/games.json")).then(r => { if (!r.ok) throw new Error("games"); return r.json(); })
+      .then(d => { const i = decodeGames(d); i.forEach(g => byId[g.id] = g); INDEX = i; });
+    setTimeout(KICK_INDEX, 2500);   // start after the first page has drawn; pages that need it start it at once
+    INDEX_READY.catch(() => {});
+    // about to open All games: start fetching the list before the click lands
+    ["pointerenter", "touchstart", "focus"].forEach(ev => document.getElementById("nav-g").addEventListener(ev, () => KICK_INDEX(), { passive: true }));
+  }
+  [STATS, STYLE, COACH] = await Promise.all([ps, pst, pc]);
+  if (!page || page === "deep" || page === "progress") RATINGS = await pr;
+  if (page === "coach" || page === "improve") IMPROVE = await pim;
+  if (!first) return;
+  const day = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  document.getElementById("updated").textContent = ` · updated ${day(STATS.generated)}` + (STATS.latest ? ` · games up to ${day(STATS.latest * 1000)}` : "");
+  document.getElementById("progress").textContent =
+    `${fmtInt(STATS.total.n)} of ${fmtInt(STATS.downloaded)} games analysed · built ${STATS.generated.replace("T", " ")}`;
+}
+// text that needs the per-game index: filled in as soon as it arrives
+const gameDate = (a, id) => { const set = () => { if (byId[id]) a.textContent = fmtDate(byId[id].end); };
+  if (INDEX) set(); else INDEX_READY.then(set, () => {}); return a; };
+
+
+// ---------- mini board (repeat mistakes) ----------
+function miniBoard(fen, played, best) {
+  const white = fen.split(" ")[1] === "w"; // orient from the mover's side
+  const rows = fen.split(" ")[0].split("/"), grid = [];
+  rows.forEach(row => { const r = []; for (const ch of row) { if (/\d/.test(ch)) for (let j = 0; j < +ch; j++) r.push(null); else r.push(ch); } grid.push(r); });
+  const box = el("div", { class: "board", style: "width:208px;flex:none" });
+  for (let dr = 0; dr < 8; dr++) for (let dc = 0; dc < 8; dc++) {
+    const r = white ? dr : 7 - dr, c = white ? dc : 7 - dc;
+    const sq = el("div", { class: "sq " + ((r + c) % 2 ? "d" : "l") });
+    const pc = grid[r][c];
+    if (pc) sq.append(el("span", { class: "pc " + (pc === pc.toUpperCase() ? "w" : "b"), style: "font-size:21px" }, PIECE[pc.toLowerCase()] + "︎"));
+    box.append(sq);
+  }
+  const xy = s => { let c = s.charCodeAt(0) - 97, r = 8 - +s[1]; if (!white) { c = 7 - c; r = 7 - r; } return [c + .5, r + .5]; };
+  const svg = svgEl("svg", { class: "arrows", viewBox: "0 0 8 8" });
+  const arrow = (uci, color) => {
+    if (!uci) return;
+    const [ax, ay] = xy(uci.slice(0, 2)), [bx, by] = xy(uci.slice(2, 4)), len = Math.hypot(bx - ax, by - ay) || 1;
+    const ux = (bx - ax) / len, uy = (by - ay) / len, ex = bx - ux * .32, ey = by - uy * .32;
+    svg.append(svgEl("line", { x1: ax, y1: ay, x2: ex, y2: ey, stroke: color, "stroke-width": .17, "stroke-linecap": "round" }));
+    svg.append(svgEl("polygon", { points: `${bx},${by} ${ex - uy * .26},${ey + ux * .26} ${ex + uy * .26},${ey - ux * .26}`, fill: color }));
+  };
+  arrow(played, "rgba(220,60,61,.85)");
+  if (best !== played) arrow(best, "rgba(10,172,35,.85)");
+  box.append(svg);
+  return box;
+}
+function repeatSection(s) {
+  const R = s.repeatErrors || [];
+  const T = s.repeatErrorTotals || { positions: 0, moves: 0 };
+  if (!R.length) return card("Repeat mistakes", "Positions where you made the same mistake or blunder in two or more different games", el("div", { class: "empty" }, "None found yet"));
+  return el("div", {},
+    el("p", { class: "sub" }, `${fmtInt(T.positions)} positions where you played the same mistake or blunder in two or more different games (${fmtInt(T.moves)} moves in total). Red arrow: what you played. Green arrow: the engine's move. Board shown from your side.`),
+    el("div", { class: "grid", style: "grid-template-columns:repeat(auto-fill,minmax(250px,1fr))" }, R.map(r => {
+      const mv = r.moveNo ? `${r.moveNo}${r.fen.split(" ")[1] === "w" ? "." : "…"} ` : "";
+      return el("div", { class: "card" },
+        miniBoard(r.fen, r.uci, r.bestUci),
+        el("div", { style: "margin-top:8px;font-weight:650" }, `${mv}${r.san} — played in ${r.n} games`),
+        el("div", { class: "sub", style: "margin:2px 0 6px" }, `Better: ${r.best ?? "?"} · avg. −${fmt(r.avgDrop, 0)}% win chance · ${r.opening}`),
+        el("div", { style: "font-size:12px" }, r.games.flatMap(([id, ply], k) => [k ? " · " : "", gameDate(el("a", { href: `#/game/${id}/${ply}` }, "game"), id)])));
+    })));
+}
+
+// ---------- overview ----------
+function ratingsCard(p) {
+  if (!p || !Object.keys(p).length) return null;
+  const rows = ["bullet", "blitz", "rapid", "daily"].filter(k => p[k]).map(k => [k[0].toUpperCase() + k.slice(1), p[k].last ?? "–", p[k].best ?? "–",
+    p[k].bestDate ? fmtDate(p[k].bestDate) : "–", p[k].record ? `${fmtInt(p[k].record.win)} / ${fmtInt(p[k].record.draw)} / ${fmtInt(p[k].record.loss)}` : "–"]);
+  return card("Ratings on chess.com", `Current vs best, from chess.com's public stats. Puzzle (tactics) peak: ${p.tactics ?? "–"}. Member since ${fmtDate(p.joined)}.`,
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Time control", "Current", "Best", "Best reached", "W / D / L (all time)"].map(h => el("th", {}, h)))),
+      el("tbody", {}, rows.map(r => el("tr", {}, r.map(c => el("td", {}, c))))))));
+}
+function viewDeep() {
+  const s = STATS, t = s.total;
+  const tiles = [
+    [fmtInt(t.n), "games analysed"], [fmt(t.score) + "%", "score (win = 1, draw = ½)"],
+    [fmt(t.acc) + "%", `your accuracy (opponents ${fmt(t.oppAcc)}%)`],
+    [fmt(t.blunderPerGame, 2), "blunders per game"], [fmt(t.mistakePerGame, 2), "mistakes per game"],
+    [fmt(t.inaccPerGame, 2), "inaccuracies per game"],
+  ];
+  const months = s.months;
+  const mlabels = months.map(m => m.m);
+  const out = [
+    el("h1", {}, "Deep dive"),
+    el("p", { class: "sub", style: "margin:-8px 0 18px;font-size:13.5px" }, "Every number behind the overview, from every move of every game. For what to work on next, open the ", el("a", { href: "#/coach" }, "Coach"), "."),
+    el("div", { class: "tiles" }, tiles.map(([v, l]) => el("div", { class: "card tile" }, el("div", { class: "v" }, v), el("div", { class: "l" }, l)))),
+    ratingsCard(s.profile),
+    el("div", { style: "height:16px" }),
+    card("Key findings", "Computed from every move of every analysed game. Each claim lists the numbers behind it.",
+      el("ol", { class: "findings" }, s.findings.map(f => el("li", {}, f)))),
+    el("h2", { class: "section" }, "Trends"),
+    el("div", { class: "grid g2" },
+      card("Accuracy by month", "Average move accuracy per game, all time controls. A dashed line bridges months with no games.",
+        legend([["var(--s1)", "You", "line"], ["var(--s2)", "Opponents", "line"]]),
+        timeChart({ series: [
+          { name: "You", color: "var(--s1)", points: accuracyPoints().map(q => [q.t, q.m.acc]) },
+          { name: "Opponents", short: "Opp.", color: "var(--s2)", points: accuracyPoints().map(q => [q.t, q.m.oppAcc]) }],
+          yFmt: v => fmt(v, 0) + "%", gapDays: 62, hold: false, height: 240 }),
+        tableView(["Month", "Games", "Score", "Your acc.", "Opp. acc.", "Blunders/game"],
+          months.filter(m => m.n).map(m => [m.m, fmtInt(m.n), fmt(m.score) + "%", fmt(m.acc) + "%", fmt(m.oppAcc) + "%", fmt(m.blunderPerGame, 2)]))),
+      card("Rating journey", "Rating after every rated game; the line runs by games played, so breaks from chess don't split it",
+        el("div", { class: "jstack" }, ["bullet", "blitz", "rapid"].filter(tc => journeyGames(tc).length > 1).map(tc =>
+          el("div", {}, el("div", { class: "jsl", style: `--c:${TC_COLOR[tc]}` }, el("span", { class: "jp" }, TC_PIECE[tc]), `${cap(tc)} · ${fmtInt(journeyGames(tc).length)} games`), journeyChart(tc, { height: 130, width: narrow() ? 420 : 560 })))),
+        tableView(["Month", "Bullet", "Blitz", "Rapid"], months.filter(m => m.n).map(m => [m.m, m.rating_bullet ?? "–", m.rating_blitz ?? "–", m.rating_rapid ?? "–"]))),
+    ),
+    el("h2", { class: "section" }, "Where the points go"),
+    el("div", { class: "grid g2" },
+      errorCard("Errors by game phase", "Your errors per 100 moves. Opening = first 12 moves; endgame = few pieces left", s.phase),
+      errorCard("Errors by clock left", "Your errors per 100 moves, by share of the starting time still on your clock", s.clock),
+      card("Score vs. opponent rating", "Opponent's rating minus yours, before the game (theirs estimated by reversing your rating change)",
+        barChart({ cats: s.byDiff.map(r => r.k), series: [{ name: "Score", color: "var(--s1)", values: s.byDiff.map(r => r.score) }],
+          yMax: 100, yFmt: v => fmt(v, 0) + "%", extra: i => [["var(--ink-2)", "games", fmtInt(s.byDiff[i].n)], ["var(--ink-2)", "accuracy", fmt(s.byDiff[i].acc) + "%"]] }),
+        tableView(["Rating diff", "Games", "Score", "Accuracy"], s.byDiff.map(r => [r.k, fmtInt(r.n), fmt(r.score) + "%", fmt(r.acc) + "%"]))),
+      card("Tilt check", "Score in a game that ends within 20 minutes of the previous one",
+        barChart({ cats: s.tilt.map(r => r.k), series: [{ name: "Score", color: "var(--s1)", values: s.tilt.map(r => r.score) }],
+          yMax: 100, yFmt: v => fmt(v, 0) + "%", extra: i => [["var(--ink-2)", "games", fmtInt(s.tilt[i].n)], ["var(--ink-2)", "accuracy", fmt(s.tilt[i].acc) + "%"]] }),
+        tableView(["Situation", "Games", "Score", "Accuracy"], s.tilt.map(r => [r.k, fmtInt(r.n), fmt(r.score) + "%", fmt(r.acc) + "%"]))),
+      card("Score by hour of day", "India time (IST); hover for game counts",
+        barChart({ cats: s.byHour.map(r => r.k), series: [{ name: "Score", color: "var(--s1)", values: s.byHour.map(r => r.score) }],
+          yMax: 100, yFmt: v => fmt(v, 0) + "%", extra: i => [["var(--ink-2)", "games", fmtInt(s.byHour[i].n)], ["var(--ink-2)", "accuracy", fmt(s.byHour[i].acc) + "%"]] }),
+        tableView(["Hour", "Games", "Score", "Accuracy"], s.byHour.map(r => [r.k + ":00", fmtInt(r.n), fmt(r.score) + "%", fmt(r.acc) + "%"]))),
+      card("Blunders by piece moved", "Which piece you moved when you blundered",
+        hbars(s.pieceBlunders.map(p => [p.k, p.n]), "var(--crit)")),
+      card("How your wins end", null, hbars(s.endWin.map(([k, v]) => [k, v]), "var(--s1)")),
+      card("How your losses end", null, hbars(s.endLoss.map(([k, v]) => [k, v]), "var(--s2)")),
+    ),
+    el("h2", { class: "section" }, "By time control and color"),
+    el("div", { class: "card scroll" }, groupTable([...Object.entries(s.byTc), ...Object.entries(s.byColor).map(([k, v]) => ["as " + k, v])], "Group")),
+    el("h2", { class: "section" }, "Openings"),
+    el("p", { class: "sub" }, "Opening families with at least 15 games. Click a row to see those games."),
+    el("div", { class: "grid g2" },
+      card("As White", null, el("div", { class: "scroll" }, openingTable(s.famWhite, "white"))),
+      card("As Black", null, el("div", { class: "scroll" }, openingTable(s.famBlack, "black")))),
+    el("div", { class: "grid g2", style: "margin-top:16px" },
+      card("Specific variations as White", "At least 10 games", el("div", { class: "scroll" }, openingTable(s.varWhite, "white", "variation"))),
+      card("Specific variations as Black", "At least 10 games", el("div", { class: "scroll" }, openingTable(s.varBlack, "black", "variation")))),
+    el("h2", { class: "section" }, "Repeat mistakes"),
+    repeatSection(s),
+    el("h2", { class: "section" }, "Moments to review"),
+    el("div", { class: "grid g2" },
+      card("Your 50 biggest blunders", "Ranked by how much winning chance the move gave away", momentList(s.worstBlunders.map(b => [b.id, b.ply, `−${fmt(b.wd, 0)}% win chance`]))),
+      card(`Missed forced mates (${fmtInt(s.missedMates)} total, latest 50)`, "You had a forced mate in 3 or fewer and played a move that let it slip",
+        momentList(s.missedMateList.map(m => [m.id, m.ply, `played ${m.san}, mate in ${m.mateIn} with ${m.best}`])))),
+  ];
+  $app.replaceChildren(...out.filter(Boolean));
+}
+function viewHome() {
+  const s = STATS, t = s.total, F = s.fun || {}, P = s.profile || {};
+  const since = F.first ? new Date(F.first * 1000).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : null;
+  const big = [
+    [fmtInt(t.n), "games played"],
+    [fmtInt(F.plies), "moves checked by the engine"],
+    [fmtInt(F.hours), "hours of play (both clocks)"],
+    [fmt(t.score) + "%", `score: ${fmtInt(t.w)} wins, ${fmtInt(t.l)} losses, ${fmtInt(t.d)} draws`],
+    [fmt(t.acc) + "%", `accuracy (opponents ${fmt(t.oppAcc)}%)`],
+    [fmtInt(F.checkmatesGiven), "checkmates delivered"],
+  ];
+  const traits = (STYLE && STYLE.traits) || [];
+  const hours = s.byHour.filter(r => r.n >= 100);
+  const bestHour = hours.length ? hours.reduce((a, b) => b.score > a.score ? b : a) : null;
+  const fw = s.famWhite[0], fb = s.famBlack[0];
+  const facts = [
+    F.fastestMate && ["Fastest checkmate", `${F.fastestMate.moves} moves`, el("span", {}, `${cap(F.fastestMate.tc)}, ${fmtDate(F.fastestMate.end)} · `, el("a", { href: `#/game/${F.fastestMate.id}` }, "replay it →"))],
+    F.biggestUpset && ["Biggest upset", `+${fmtInt(F.biggestUpset.diff)} rating points`, el("span", {}, `Beat a ~${fmtInt(F.biggestUpset.opp)} player as a ${fmtInt(F.biggestUpset.me)} (${F.biggestUpset.tc}) · `, el("a", { href: `#/game/${F.biggestUpset.id}` }, "replay it →"))],
+    ["Longest winning streak", `${fmtInt(F.winStreak)} games in a row`, "Wins back to back, all time controls"],
+    ["Comebacks", `${fmtInt(s.comebacks)} games`, "Won after the engine had the position at −3 or worse"],
+    fw && ["Favourite opening as White", fw.name, `${fmtInt(fw.n)} games, ${fmt(fw.score)}% score`],
+    fb && ["Favourite opening as Black", fb.name, `${fmtInt(fb.n)} games, ${fmt(fb.score)}% score`],
+    STYLE && STYLE.sessions && ["Longest session", `${fmtInt(STYLE.sessions.maxGames)} games`, "Back to back, less than 30 minutes apart"],
+    bestHour && ["Best time to play", `${bestHour.k}:00`, `${fmt(bestHour.score)}% score over ${fmtInt(bestHour.n)} games (India time)`],
+  ].filter(Boolean);
+  const dive = [
+    ["#/deep", "Deep dive", "♗", "Every chart and table: accuracy and rating over time, errors by phase and clock, openings, repeat mistakes."],
+    ["#/coach", "Coach", "♔", "What to double down on, what to look into, what to practise, with positions from your own games."],
+    ...(STATS.progress ? [["#/progress", "Progress", "♙", "The training plan: targets, ratings, weekly trends, consistency and openings since it started."]] : []),
+    ...(STATS.log ? [["#/log", "Log", "♕", "The journey as posted on X, one post a day: what was done, and whether it was won or lost."]] : []),
+    ["#/style", "Personality", "♘", "Attacker or defender, risk appetite, nerves, clock habits, each compared with your opponents."],
+    ["#/games", "All games", "♖", `All ${fmtInt(t.n)} games, filterable, with every move graded and explained on a board.`],
+  ];
+  $app.replaceChildren(...[
+    el("section", { class: "hero" },
+      el("div", { class: "hk", "aria-hidden": "true" }, "♞\uFE0E"),
+      el("h1", {}, "Sreekar on chess.com"),
+      el("p", {}, `${fmtInt(t.n)} games${since ? ` since ${since}` : ""}. Every move of every game was checked by Stockfish.`)),
+    el("div", { class: "tiles big", style: "margin-top:22px" }, big.map(([v, l]) => el("div", { class: "card tile" }, el("div", { class: "v countup" }, v), el("div", { class: "l" }, l)))),
+
+    el("h2", { class: "section" }, "Rating journey"),
+    el("p", { class: "sub", style: "margin:-6px 0 14px;font-size:13.5px" }, "Rating after every rated game, one line per time control. Hover or tap a line to see any game's date and rating."),
+    journeys(),
+
+    traits.length ? el("h2", { class: "section" }, "How Sreekar plays") : null,
+    traits.length ? el("p", { class: "sub", style: "margin:-6px 0 14px;font-size:13.5px" }, "Each card compares Sreekar with the opponents in the same games. ",
+      el("a", { href: "#/style" }, "Full personality profile →")) : null,
+    traits.length ? styleCards() : null,
+
+    el("h2", { class: "section" }, "Highlights"),
+    el("div", { class: "facts" }, facts.map(([k, v, d]) => el("div", { class: "card fact" }, el("div", { class: "k" }, k), el("div", { class: "v" }, v), el("div", { class: "d" }, d)))),
+
+    el("h2", { class: "section" }, "Dive deep"),
+    el("div", { class: "dive" }, dive.map(([h, tt, pc, d]) => el("a", { class: "card divecard", href: h },
+      el("div", { class: "di", "aria-hidden": "true" }, pc + "\uFE0E"), el("div", { class: "t" }, tt, " ", el("span", {}, "→")), el("div", { class: "d" }, d)))),
+  ].filter(Boolean));
+}
+function errorCard(title, sub, rows) {
+  return card(title, sub,
+    barChart({ cats: rows.map(r => r.k), series: [
+      { name: "Inaccuracies", color: "var(--warn)", values: rows.map(r => r.inaccPer100) },
+      { name: "Mistakes", color: "var(--serious)", values: rows.map(r => r.mistakePer100) },
+      { name: "Blunders", color: "var(--crit)", values: rows.map(r => r.blunderPer100) }],
+      yFmt: v => fmt(v, 1), extra: i => [["var(--ink-2)", "accuracy", fmt(rows[i].acc) + "%"], ["var(--ink-2)", "moves", fmtInt(rows[i].moves)]] }),
+    tableView(["Bucket", "Moves", "Accuracy", "Inacc./100", "Mistakes/100", "Blunders/100"],
+      rows.map(r => [r.k, fmtInt(r.moves), fmt(r.acc) + "%", fmt(r.inaccPer100, 2), fmt(r.mistakePer100, 2), fmt(r.blunderPer100, 2)])));
+}
+function groupTable(entries, head) {
+  return el("table", {}, el("thead", {}, el("tr", {}, [head, "Games", "W / D / L", "", "Score", "Accuracy", "Opp. acc.", "Blunders/g", "Mistakes/g", "Inacc./g"].map((h, i) => el("th", { class: i > 3 || i === 1 ? "num" : "" }, h)))),
+    el("tbody", {}, entries.map(([k, r]) => el("tr", {}, el("td", {}, k[0].toUpperCase() + k.slice(1)), el("td", { class: "num" }, fmtInt(r.n)),
+      el("td", {}, `${fmtInt(r.w)} / ${fmtInt(r.d)} / ${fmtInt(r.l)}`), el("td", {}, wdl(r)), el("td", { class: "num" }, fmt(r.score) + "%"),
+      el("td", { class: "num" }, fmt(r.acc) + "%"), el("td", { class: "num" }, fmt(r.oppAcc) + "%"), el("td", { class: "num" }, fmt(r.blunderPerGame, 2)),
+      el("td", { class: "num" }, fmt(r.mistakePerGame, 2)), el("td", { class: "num" }, fmt(r.inaccPerGame, 2))))));
+}
+function openingTable(rows, color, field = "family") {
+  if (!rows.length) return el("div", { class: "empty" }, "Not enough games yet");
+  return el("table", {}, el("thead", {}, el("tr", {}, ["Opening", "Games", "", "Score", "Acc.", "Blund./g"].map((h, i) => el("th", { class: i > 2 || i === 1 ? "num" : "" }, h)))),
+    el("tbody", {}, rows.map(r => el("tr", { class: "click", onclick: () => go(`#/games?color=${color}&${field}=${encodeURIComponent(r.name)}`) },
+      el("td", { style: "white-space:normal" }, r.name), el("td", { class: "num" }, fmtInt(r.n)), el("td", {}, wdl(r)),
+      el("td", { class: "num" }, fmt(r.score) + "%"), el("td", { class: "num" }, fmt(r.acc) + "%"), el("td", { class: "num" }, fmt(r.blunderPerGame, 2))))));
+}
+function momentList(items) {
+  if (!items.length) return el("div", { class: "empty" }, "None found");
+  const box = el("div", { class: "scroll", style: "height:420px;overflow-y:auto" }, el("div", { class: "empty" }, "Loading games…"));
+  const fill = () => box.replaceChildren(el("table", {},
+    el("thead", {}, el("tr", {}, ["Date", "Type", "Opponent", "Move", "What happened"].map(h => el("th", {}, h)))),
+    el("tbody", {}, items.map(([id, ply, text]) => {
+      const g = byId[id]; if (!g) return null;
+      const mv = Math.floor(ply / 2) + 1;
+      return el("tr", { class: "click", onclick: () => go(`#/game/${id}/${ply + 1}`) },
+        el("td", {}, fmtDate(g.end)), el("td", {}, g.tc), el("td", {}, "vs " + g.opp), el("td", {}, `move ${mv}`),
+        el("td", { style: "white-space:normal" }, text));
+    }))));
+  if (INDEX) fill(); else INDEX_READY.then(fill, () => {});
+  return box;
+}
+
+// ---------- games list ----------
+const LIST = { page: 0, per: 50 };
+function viewGames(q) {
+  const f = {
+    tc: q.get("tc") || "", color: q.get("color") || "", outcome: q.get("outcome") || "", result: q.get("result") || "",
+    family: q.get("family") || "", variation: q.get("variation") || "", text: q.get("q") || "",
+    sort: q.get("sort") || "date-desc", from: q.get("from") || "", to: q.get("to") || "",
+  };
+  const setQ = (k, v) => { const p = new URLSearchParams(location.hash.split("?")[1] || ""); if (v) p.set(k, v); else p.delete(k); p.delete("p"); go("#/games?" + p.toString(), true); };
+  const setPage = n => { const p = new URLSearchParams(location.hash.split("?")[1] || ""); if (n > 0) p.set("p", n + 1); else p.delete("p"); const t = p.toString(); go("#/games" + (t ? "?" + t : ""), true); };
+  const SEL_NAME = { tc: "Time control", color: "Colour played", outcome: "Result", sort: "Sort by" };
+  const sel = (k, opts) => el("select", { "aria-label": SEL_NAME[k] || k, onchange: e => setQ(k, e.target.value) }, opts.map(([v, l]) => { const o = el("option", { value: v }, l); if (v === f[k]) o.selected = true; return o; }));
+  const tcs = [...new Set(INDEX.map(g => g.tc))];
+  const base = INDEX.filter(g => (!f.tc || g.tc === f.tc) && (!f.color || g.color === f.color) && (!f.outcome || g.outcome === f.outcome) && (!f.result || g.result === f.result)
+    && (!f.from || g.end >= new Date(f.from).getTime() / 1000) && (!f.to || g.end < new Date(f.to).getTime() / 1000 + 86400)
+    && (!f.text || (g.opp + " " + g.opening).toLowerCase().includes(f.text.toLowerCase())));
+  let rows = base.filter(g => (!f.family || g.family === f.family) && (!f.variation || g.variation === f.variation));
+  // opening menus: counts follow the other filters; the chosen value always stays listed
+  const countBy = (list, key) => { const m = new Map(); list.forEach(g => m.set(g[key], (m.get(g[key]) || 0) + 1)); return m; };
+  const famCount = countBy(base, "family");
+  if (f.family && !famCount.has(f.family)) famCount.set(f.family, 0);
+  const famOpts = [...famCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const varCount = f.family ? countBy(base.filter(g => g.family === f.family), "variation") : new Map();
+  if (f.variation && f.family && !varCount.has(f.variation)) varCount.set(f.variation, 0);
+  const varOpts = [...varCount].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const shortVar = v => v.startsWith(f.family + ": ") ? v.slice(f.family.length + 2) : v;
+  const openSel = el("select", { class: "osel", "aria-label": "Opening", onchange: e => { const p = new URLSearchParams(location.hash.split("?")[1] || "");
+      if (e.target.value) p.set("family", e.target.value); else p.delete("family"); p.delete("variation"); p.delete("p"); go("#/games?" + p.toString(), true); } },
+    [["", "All openings"], ...famOpts.map(([v, n]) => [v, `${v} (${fmtInt(n)})`])].map(([v, l]) => { const o = el("option", { value: v }, l); if (v === f.family) o.selected = true; return o; }));
+  const varSel = f.family && varOpts.length > 1 ? el("select", { class: "osel", "aria-label": "Variation", onchange: e => setQ("variation", e.target.value) },
+    [["", `All ${f.family} lines`], ...varOpts.map(([v, n]) => [v, `${shortVar(v)} (${fmtInt(n)})`])].map(([v, l]) => { const o = el("option", { value: v }, l); if (v === f.variation) o.selected = true; return o; })) : null;
+  const sorters = {
+    "date-desc": (a, b) => b.end - a.end, "date-asc": (a, b) => a.end - b.end,
+    "acc-desc": (a, b) => (b.myAcc ?? -1) - (a.myAcc ?? -1), "acc-asc": (a, b) => (a.myAcc ?? 999) - (b.myAcc ?? 999),
+    "blunders-desc": (a, b) => b.my.blunder - a.my.blunder || b.end - a.end, "opp-desc": (a, b) => (b.oppPre ?? b.oppRating ?? 0) - (a.oppPre ?? a.oppRating ?? 0),
+  };
+  rows.sort(sorters[f.sort] || sorters["date-desc"]);
+  const sum = rows.length ? {
+    w: rows.filter(g => g.outcome === "win").length, d: rows.filter(g => g.outcome === "draw").length, l: rows.filter(g => g.outcome === "loss").length,
+    acc: rows.reduce((a, g) => a + (g.myAcc ?? 0), 0) / rows.length,
+  } : null;
+  const pages = Math.max(1, Math.ceil(rows.length / LIST.per));
+  LIST.page = Math.min(Math.max(0, (parseInt(q.get("p"), 10) || 1) - 1), pages - 1);
+  const pageRows = rows.slice(LIST.page * LIST.per, (LIST.page + 1) * LIST.per);
+  const search = el("input", { placeholder: "Opponent or opening…", "aria-label": "Search by opponent or opening", value: f.text });
+  search.addEventListener("keydown", e => { if (e.key === "Enter") setQ("q", search.value.trim()); });
+  search.addEventListener("change", () => { if (search.value.trim() !== f.text) setQ("q", search.value.trim()); });
+  search.setAttribute("enterkeyhint", "search");
+  const dateIn = k => { const i = el("input", { type: "date", "aria-label": k === "from" ? "From date" : "To date", value: f[k] }); i.addEventListener("change", e => setQ(k, e.target.value)); return i; };
+  const pager = el("div", { class: "pager" },
+    el("button", { onclick: () => setPage(Math.max(0, LIST.page - 1)) }, "← Prev"),
+    `Page ${LIST.page + 1} of ${pages}`,
+    el("button", { onclick: () => setPage(Math.min(pages - 1, LIST.page + 1)) }, "Next →"));
+  $app.replaceChildren(
+    el("h1", {}, "All games"),
+    el("div", { class: "filters" },
+      sel("tc", [["", "All time controls"], ...tcs.map(t => [t, t[0].toUpperCase() + t.slice(1)])]),
+      sel("color", [["", "Both colors"], ["white", "As White"], ["black", "As Black"]]),
+      sel("outcome", [["", "Any result"], ["win", "Wins"], ["loss", "Losses"], ["draw", "Draws"]]),
+      sel("sort", [["date-desc", "Newest first"], ["date-asc", "Oldest first"], ["acc-desc", "Highest accuracy"], ["acc-asc", "Lowest accuracy"], ["blunders-desc", "Most blunders"], ["opp-desc", "Strongest opponent"]]),
+      openSel, varSel,
+      el("span", { class: "dates" }, dateIn("from"), el("span", {}, "to"), dateIn("to")), search,
+      (!f.family && f.variation) ? el("button", { onclick: () => setQ("variation", "") }, `✕ ${f.variation}`) : null,
+      f.result ? el("button", { onclick: () => setQ("result", "") }, `✕ ended by ${byIdLabel(f.result)}`) : null,
+      el("button", { onclick: () => go("#/games", true) }, "Reset")),
+    el("p", { class: "sub" }, sum ? `${fmtInt(rows.length)} games · ${sum.w} W / ${sum.d} D / ${sum.l} L · average accuracy ${fmt(sum.acc)}%` : "No games match"),
+    el("div", { class: "card glist" }, pageRows.map(g => el("a", { class: "gitem", href: `#/game/${g.id}` },
+      el("div", { class: "r1" }, el("span", {}, el("span", { class: "dot " + g.color }), " ", `${g.opp} (${g.oppPre ?? g.oppRating ?? "?"})`),
+        el("span", { class: "res-" + g.outcome }, g.outcome)),
+      el("div", { class: "r2" }, `${fmtDate(g.end)} · ${g.tc} · accuracy ${fmt(g.myAcc)}% vs ${fmt(g.oppAcc)}%`,
+        g.my.blunder ? el("span", { class: "c-blunder" }, ` · ${g.my.blunder}??`) : null, g.my.mistake ? el("span", { class: "c-mistake" }, ` ${g.my.mistake}?`) : null),
+      el("div", { class: "r3" }, g.opening)))),
+    el("div", { class: "card scroll gtable" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["Date", "Type", "", "Opponent", "Result", "Opening", "Accuracy", "Opp. acc.", "??", "?", "?!", "Moves"].map((h, i) => el("th", { class: i >= 6 ? "num" : "" }, h)))),
+      el("tbody", {}, pageRows.map(g => el("tr", { class: "click", onclick: () => go(`#/game/${g.id}`) },
+        el("td", {}, fmtDate(g.end)), el("td", {}, g.tc), el("td", {}, el("span", { class: "dot " + g.color, title: "You played " + g.color })),
+        el("td", {}, `${g.opp} (${g.oppPre ?? g.oppRating ?? "?"})`), el("td", { class: "res-" + g.outcome }, g.outcome),
+        el("td", { style: "max-width:300px;overflow:hidden;text-overflow:ellipsis", title: g.opening }, g.opening),
+        el("td", { class: "num" }, fmt(g.myAcc)), el("td", { class: "num" }, fmt(g.oppAcc)),
+        el("td", { class: "num c-blunder" }, g.my.blunder || ""), el("td", { class: "num c-mistake" }, g.my.mistake || ""),
+        el("td", { class: "num c-inaccuracy" }, g.my.inaccuracy || ""), el("td", { class: "num" }, Math.ceil(g.n / 2))))))),
+    pager);
+}
+
+
+// ---------- written game summary ----------
+function gameSummary(g) {
+  const n = g.plies.length, me = g.color === "white" ? 1 : -1;
+  const myEv = k => me * evalAt(k);               // eval from your side after k plies
+  const myWin = k => winPct(myEv(k));
+  const label = k => `${g.moveNo(k - 1)}${g.whiteAt(k - 1) ? "." : "…"} ${g.plies[k - 1].san}`;
+  const out = [];
+  // opening
+  const k10 = Math.min(n, 20);
+  if (k10 >= 2) {
+    const e = myEv(k10);
+    const state = e >= 150 ? `came out of the opening better (${fmtEval(me * evalAt(k10))} for ${g.color === "white" ? "White" : "Black"})`
+      : e <= -150 ? `came out of the opening worse (${fmtEval(me * evalAt(k10))} from your side)` : "came out of the opening roughly level";
+    out.push(`By move ${g.moveNo(k10 - 1)} you ${state}.`);
+  }
+  // peak and low
+  let hi = 0, lo = 0;
+  for (let k = 1; k <= n; k++) { if (myEv(k) > myEv(hi)) hi = k; if (myEv(k) < myEv(lo)) lo = k; }
+  if (hi && myEv(hi) >= 200) out.push(`Your best moment came after ${label(hi)}, at ${fmtEval(myEv(hi))} from your side.`);
+  if (lo && myEv(lo) <= -200) out.push(`Your lowest point was after ${label(lo)}, at ${fmtEval(myEv(lo))}.`);
+  // turning point: last time your winning chance crossed 50% in the direction of the result
+  if (g.outcome !== "draw") {
+    const won = g.outcome === "win";
+    let tp = null;
+    for (let k = 1; k <= n; k++) {
+      const a = myWin(k - 1), b = myWin(k);
+      if (won ? (a <= 50 && b > 50) : (a >= 50 && b < 50)) tp = k;
+    }
+    if (tp) {
+      const p = g.plies[tp - 1], mine = g.mineAt(tp - 1);
+      const how = p.cls === "blunder" || p.cls === "mistake" ? ` (a ${p.cls}; ${p.best} was better)` : "";
+      out.push(`The turning point was ${label(tp)} by ${mine ? "you" : g.opp}${how}: after it, ${won ? "you" : "they"} stayed ahead for good.`);
+    } else out.push(won ? "You were never behind once the game got going." : "You were behind from early on and never got back above 50%.");
+  }
+  // errors and accuracy
+  const mm = g.plies.filter((p, i) => g.mineAt(i) && p.missedMate).length;
+  const nOf = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  out.push(`You played ${nOf(g.my.best, "engine-top move", "engine-top moves")}, with ${nOf(g.my.inaccuracy, "inaccuracy", "inaccuracies")}, ${nOf(g.my.mistake, "mistake", "mistakes")} and ${nOf(g.my.blunder, "blunder", "blunders")} (accuracy ${fmt(g.myAcc)}% vs ${fmt(g.oppAcc)}%).`
+    + (mm ? ` You let ${mm === 1 ? "a forced mate" : mm + " forced mates"} slip.` : ""));
+  // finish
+  const fe = myEv(n);
+  const how = g.outcome === "win" ? byIdLabel(g.oppResult) : g.outcome === "loss" ? byIdLabel(g.result) : byIdLabel(g.result);
+  if (g.outcome === "loss" && g.result === "timeout" && fe >= 100) out.push(`You lost on time while ${fmtEval(fe)} up — the position was yours; the clock wasn't.`);
+  else if (g.outcome === "win" && g.oppResult === "timeout" && fe <= -100) out.push(`You won on time from a worse position (${fmtEval(fe)}).`);
+  else if (g.outcome === "loss" && g.result === "resigned") out.push(`You resigned at ${fmtEval(fe)}.`);
+  else out.push(g.outcome === "win" ? `You won by ${how}${g.oppResult === "timeout" ? ` at ${fmtEval(fe)}` : ""}.`
+    : g.outcome === "loss" ? `You lost by ${how}${g.result === "timeout" ? ` at ${fmtEval(fe)}` : ""}.` : `Drawn by ${how}.`);
+  return out;
+}
+
+// ---------- game view ----------
+const GV = { g: null, k: 0, flip: false, arrow: true };
+const PIECE = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+async function viewGame(id, ply) {
+  $app.replaceChildren(el("div", { class: "empty" }, "Loading game…"));
+  if (!/^\d{1,20}$/.test(id || "")) { $app.replaceChildren(el("div", { class: "empty" }, "This game hasn't been analysed yet.")); return; }
+  let r;
+  try { r = await (GAME_FILE[id] || fetch(`data/g/${id}.json`)); } catch (e) { r = { ok: false }; }
+  delete GAME_FILE[id];
+  if (!r.ok) { $app.replaceChildren(el("div", { class: "empty" }, "This game hasn't been analysed yet.")); return; }
+  const g = await r.json();
+  GV.g = g; GV.flip = g.color === "black"; GV.k = Math.max(0, Math.min(g.plies.length, ply ?? 0));
+  const startTurn = g.startFen.split(" ")[1], startNo = +g.startFen.split(" ")[5];
+  g.mineAt = i => ((i % 2 === 0) === (startTurn === "w")) === (g.color === "white");
+  g.moveNo = i => startNo + Math.floor((i + (startTurn === "b" ? 1 : 0)) / 2);
+  g.whiteAt = i => (i % 2 === 0) === (startTurn === "w");
+  const me = g.color === "white" ? "White" : "Black";
+  const moments = g.plies.map((p, i) => [p, i]).filter(([p, i]) => g.mineAt(i) && (p.cls === "blunder" || p.cls === "mistake"));
+  const kv = (k, v, cls) => el("div", { class: "kv" }, el("div", { class: "k" }, k), el("div", { class: "v " + (cls || "") }, v));
+  $app.replaceChildren(
+    el("div", { style: "margin-bottom:8px" }, el("a", { href: "#/games", onclick: e => { if (HIST_I > 0) { e.preventDefault(); history.back(); } } }, "← Back")),
+    el("h1", {}, `You (${me}, ${g.myPre ?? g.myRating ?? "?"}) vs ${g.opp} (${g.oppPre ?? g.oppRating ?? "?"})`),
+    el("div", { class: "ghead" },
+      kv("Result", `${g.outcome} · ${g.outcome === "win" ? (byIdLabel(g.oppResult)) : byIdLabel(g.result)}`, "res-" + g.outcome),
+      kv("Date", fmtDate(g.end)), kv("Time control", `${g.tc} (${g.timeControl})`),
+      kv("Your accuracy", fmt(g.myAcc) + "%"), kv("Opponent accuracy", fmt(g.oppAcc) + "%"),
+      kv("Your errors", el("span", {}, el("span", { class: "c-blunder" }, `${g.my.blunder}?? `), el("span", { class: "c-mistake" }, `${g.my.mistake}? `), el("span", { class: "c-inaccuracy" }, `${g.my.inaccuracy}?!`))),
+      kv("Opening", el("span", { style: "font-size:14px" }, `${g.eco ?? ""} ${g.opening}`)),
+      el("a", { href: /^https:\/\/www\.chess\.com\/game\/(live|daily)\/\d+$/.test(g.url) ? g.url : "https://www.chess.com/", target: "_blank", rel: "noopener noreferrer" }, "Open on chess.com ↗")),
+    el("div", { class: "gwrap" },
+      el("div", {},
+        el("div", { class: "boardbox" }, el("div", { class: "evalbar", id: "evalbar" }), el("div", { class: "board", id: "board" })),
+        el("div", { class: "controls" },
+          el("button", { onclick: () => setK(0), title: "Start (Home)" }, "⏮"), el("button", { onclick: () => setK(GV.k - 1), title: "Back (←)" }, "◀"),
+          el("button", { onclick: () => setK(GV.k + 1), title: "Forward (→)" }, "▶"), el("button", { onclick: () => setK(g.plies.length), title: "End (End)" }, "⏭"),
+          el("button", { onclick: () => { GV.flip = !GV.flip; render(); } }, "Flip"),
+          el("label", { style: "color:var(--ink-2);font-size:12px" }, (() => { const c = el("input", { type: "checkbox" }); c.checked = GV.arrow; c.onchange = () => { GV.arrow = c.checked; render(); }; return c; })(), " engine arrow"),
+          el("span", { style: "color:var(--ink-2);font-size:12px" }, el("kbd", {}, "←"), " ", el("kbd", {}, "→"), " to step")),
+        el("div", { class: "card comment", id: "comment" }),
+        el("div", { class: "card", style: "margin-top:12px", id: "summary" }),
+        el("div", { class: "card", style: "margin-top:12px" }, el("h2", {}, "Evaluation"), el("p", { class: "sub" }, "White's winning chance after each move. Dots mark your mistakes and blunders. Click to jump."), el("div", { id: "evalgraph" }))),
+      el("div", {},
+        el("div", { class: "card" }, el("h2", {}, "Moves"), el("p", { class: "sub" }, "Your moves are bold. ?! inaccuracy · ? mistake · ?? blunder · ★ engine's top move"), el("div", { class: "moves", id: "moves" })),
+        el("div", { class: "card", style: "margin-top:12px" }, el("h2", {}, `Key moments (${moments.length})`),
+          moments.length ? el("ul", { class: "moments" }, moments.map(([p, i]) => el("li", { onclick: () => setK(i + 1) },
+            el("span", { class: CLS[p.cls].css }, `${g.moveNo(i)}${g.whiteAt(i) ? "." : "…"} ${p.san}${CLS[p.cls].glyph} `),
+            p.missedMate ? `— missed mate in ${p.missedMate} with ${p.best}` : `— best was ${p.best ?? "?"} (−${fmt(p.wd, 0)}% win chance)`))) : el("p", { class: "sub" }, "No mistakes or blunders by you in this game.")))));
+  buildMoves(); buildEvalGraph(); render();
+  document.getElementById("summary").replaceChildren(el("h2", {}, "Game summary"), ...gameSummary(g).map(t => el("p", { style: "margin:6px 0" }, t)));
+}
+const byIdLabel = code => ({ checkmated: "checkmate", resigned: "resignation", timeout: "timeout", abandoned: "abandoned", agreed: "agreement", repetition: "repetition", stalemate: "stalemate", insufficient: "insufficient material", "50move": "50-move rule", timevsinsufficient: "timeout vs insufficient material" }[code] || code);
+function setK(k) { GV.k = Math.max(0, Math.min(GV.g.plies.length, k)); render(); }
+function evalAt(k) { return k === 0 ? 20 : GV.g.plies[k - 1].ev; }
+function buildMoves() {
+  const g = GV.g, box = document.getElementById("moves");
+  box.replaceChildren();
+  const startBlack = g.startFen.split(" ")[1] === "b";
+  let i = 0;
+  if (startBlack) { box.append(el("div", { class: "no" }, g.moveNo(0) + "."), el("div", {})); }
+  for (; i < g.plies.length; i++) {
+    const p = g.plies[i];
+    if (g.whiteAt(i)) box.append(el("div", { class: "no" }, g.moveNo(i) + "."));
+    const c = CLS[p.cls];
+    box.append(el("div", { class: "mv" + (g.mineAt(i) ? " mine" : ""), "data-k": i + 1, onclick: e => setK(+e.currentTarget.getAttribute("data-k")), title: c.label },
+      el("span", {}, p.san, el("span", { class: c.css }, " " + c.glyph)), el("span", { class: "ev" }, fmtEval(p.ev))));
+  }
+}
+function buildEvalGraph() {
+  const g = GV.g, n = g.plies.length, W = 640, H = 150, L = 4, R = 4, T = 6, B = 6;
+  const x = k => L + (n ? k * (W - L - R) / n : 0), y = w => T + (100 - w) / 100 * (H - T - B);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%" });
+  const pts = Array.from({ length: n + 1 }, (_, k) => [x(k), y(winPct(evalAt(k)))]);
+  svg.append(svgEl("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "#2b2b2b" }));
+  svg.append(svgEl("path", { d: `M${L},${H - B}` + pts.map(([a, b]) => `L${a.toFixed(1)},${b.toFixed(1)}`).join("") + `L${x(n)},${H - B}Z`, fill: "#e8e8e8" }));
+  svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(50), y2: y(50), stroke: "var(--s1)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+  g.plies.forEach((p, i) => { if (g.mineAt(i) && (p.cls === "blunder" || p.cls === "mistake"))
+    svg.append(svgEl("circle", { cx: x(i + 1), cy: y(winPct(p.ev)), r: 4.5, fill: CLS[p.cls].color, stroke: "var(--surface)", "stroke-width": 2 })); });
+  const cur = svgEl("line", { id: "egcur", y1: T, y2: H - B, stroke: "var(--s1)", "stroke-width": 2 });
+  svg.append(cur);
+  const kAt = ev => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(n, Math.round(((ev.clientX - r.left) * W / r.width - L) / ((W - L - R) / Math.max(1, n))))); };
+  svg.addEventListener("pointermove", ev => { const k = kAt(ev); const p = g.plies[k - 1];
+    showTip(ev, k ? `${g.moveNo(k - 1)}${g.whiteAt(k - 1) ? "." : "…"} ${p.san}` : "Start", [["var(--s1)", "eval", fmtEval(evalAt(k))], ["var(--s1)", "White win chance", fmt(winPct(evalAt(k)), 0) + "%"]]); });
+  svg.addEventListener("pointerleave", hideTip);
+  svg.addEventListener("click", ev => setK(kAt(ev)));
+  document.getElementById("evalgraph").replaceChildren(svg);
+}
+function sqXY(sq) { // "e4" -> [col,row] in display coords
+  let c = sq.charCodeAt(0) - 97, r = 8 - +sq[1];
+  if (GV.flip) { c = 7 - c; r = 7 - r; }
+  return [c, r];
+}
+function render() {
+  const g = GV.g, k = GV.k;
+  const fen = k === 0 ? g.startFen : g.plies[k - 1].fen;
+  const rows = fen.split(" ")[0].split("/");
+  const grid = [];
+  rows.forEach(row => { const r = []; for (const ch of row) { if (/\d/.test(ch)) for (let j = 0; j < +ch; j++) r.push(null); else r.push(ch); } grid.push(r); });
+  const last = k ? g.plies[k - 1].uci : null;
+  const hl = last ? [last.slice(0, 2), last.slice(2, 4)] : [];
+  const board = document.getElementById("board");
+  board.replaceChildren();
+  for (let dr = 0; dr < 8; dr++) for (let dc = 0; dc < 8; dc++) {
+    const r = GV.flip ? 7 - dr : dr, c = GV.flip ? 7 - dc : dc;
+    const name = String.fromCharCode(97 + c) + (8 - r);
+    const sq = el("div", { class: "sq " + ((r + c) % 2 ? "d" : "l") + (hl.includes(name) ? " hl" : "") });
+    const pc = grid[r][c];
+    if (pc) sq.append(el("span", { class: "pc " + (pc === pc.toUpperCase() ? "w" : "b") }, PIECE[pc.toLowerCase()] + "︎"));
+    if (dr === 7) sq.append(el("span", { class: "coord f" }, String.fromCharCode(97 + c)));
+    if (dc === 0) sq.append(el("span", { class: "coord r" }, String(8 - r)));
+    board.append(sq);
+  }
+  const best = k < g.plies.length ? g.plies[k].bestUci : null;
+  if (GV.arrow && best) {
+    const svg = svgEl("svg", { class: "arrows", viewBox: "0 0 8 8" });
+    const [x1, y1] = sqXY(best.slice(0, 2)), [x2, y2] = sqXY(best.slice(2, 4));
+    const ax = x1 + .5, ay = y1 + .5, bx = x2 + .5, by = y2 + .5, len = Math.hypot(bx - ax, by - ay);
+    const ux = (bx - ax) / len, uy = (by - ay) / len, ex = bx - ux * .32, ey = by - uy * .32;
+    svg.append(svgEl("line", { x1: ax, y1: ay, x2: ex, y2: ey, stroke: "rgba(10,172,35,.78)", "stroke-width": .17, "stroke-linecap": "round" }));
+    svg.append(svgEl("polygon", { points: `${bx},${by} ${ex - uy * .26},${ey + ux * .26} ${ex + uy * .26},${ey - ux * .26}`, fill: "rgba(10,172,35,.78)" }));
+    board.append(svg);
+  }
+  // eval bar (white at bottom unless flipped)
+  const ev = evalAt(k), w = winPct(ev);
+  const eb = document.getElementById("evalbar");
+  eb.style.flexDirection = GV.flip ? "column-reverse" : "column";
+  eb.replaceChildren(el("div", { class: "b", style: `height:${100 - w}%` }), el("div", { class: "w" }),
+    el("div", { class: "num", style: (w >= 50) !== GV.flip ? "bottom:3px;color:#111" : "top:3px;color:#eee" }, fmtEval(ev).replace("+", "")));
+  // move list highlight
+  document.querySelectorAll("#moves .mv").forEach(m => m.classList.toggle("cur", +m.dataset.k === k));
+  const curEl = document.querySelector(`#moves .mv[data-k="${k}"]`);
+  if (curEl) { const box = document.getElementById("moves"); const top = curEl.offsetTop - box.offsetTop;
+    if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - 30) box.scrollTop = top - box.clientHeight / 2; }
+  const gc = document.getElementById("egcur");
+  if (gc) { const n = g.plies.length, xx = 4 + (n ? k * 632 / n : 0); gc.setAttribute("x1", xx); gc.setAttribute("x2", xx); }
+  document.getElementById("comment").replaceChildren(...commentary(k));
+}
+function commentary(k) {
+  const g = GV.g;
+  if (k === 0) {
+    const b = g.plies[0];
+    return [el("div", { class: "head" }, "Starting position"), el("p", { class: "sub" }, `${g.plies.length} plies analysed. Step through with ← →.` + (b?.best ? ` The engine's choice here: ${b.best}.` : ""))];
+  }
+  const i = k - 1, p = g.plies[i], c = CLS[p.cls], mine = g.mineAt(i);
+  const whiteMoved = g.whiteAt(i), sgn = whiteMoved ? 1 : -1;
+  const before = sgn * evalAt(i), after = sgn * p.ev;
+  const wb = winPct(before), wa = winPct(after);
+  const who = mine ? "You" : g.opp;
+  const lines = [];
+  const isMate = x => Math.abs(x) >= MATE - 500;
+  const terminal = /#$/.test(p.san);
+  if (terminal) lines.push(`${who} delivered checkmate.`);
+  else if (p.cls === "best") lines.push(`${who} found the engine's top move.`);
+  else if (p.missedMate)  // only deep-verified misses carry this flag
+    lines.push(`Missed a forced mate in ${p.missedMate}. ${p.best} was the way to finish.`);
+  else if (isMate(after) && after < 0 && !(isMate(before) && before < 0))
+    lines.push(`This allows ${mine ? g.opp : "you"} a forced mate in ${MATE - Math.abs(after)}. ${p.best} was needed.`);
+  else if (p.cls === "good")
+    lines.push(`A reasonable move; ${p.best ? `the engine slightly preferred ${p.best}.` : ""}`);
+  else
+    lines.push(`Winning chance for ${mine ? "you" : "them"} dropped from ${fmt(wb, 0)}% to ${fmt(wa, 0)}%. ${p.best ? `Better was ${p.best}, holding about ${fmtEval(evalAt(i))}.` : ""}`);
+  const next = g.plies[i + 1];
+  if (!mine && (p.cls === "mistake" || p.cls === "blunder") && next?.best)
+    lines.push(next.best === next.san ? `You punished it correctly with ${next.san}.` : `The punishing reply was ${next.best}; you played ${next.san}.`);
+  if (p.clk != null) lines.push(`Clock after the move: ${p.clk >= 60 ? Math.floor(p.clk / 60) + ":" + String(Math.floor(p.clk % 60)).padStart(2, "0") : fmt(p.clk, 1) + "s"}.`);
+  return [
+    el("div", { class: "head" }, `${g.moveNo(i)}${whiteMoved ? "." : "…"} ${p.san} `, el("span", { class: c.css }, `${c.glyph} ${c.label}`),
+      el("span", { style: "color:var(--ink-2);font-weight:400;font-size:13px" }, `  · ${who} · eval ${fmtEval(evalAt(i))} → ${fmtEval(p.ev)} · move accuracy ${fmt(p.acc, 0)}%`)),
+    ...lines.map(t => el("p", { style: "margin:6px 0 0" }, t)),
+  ];
+}
+document.addEventListener("keydown", e => {
+  if (!GV.g || !location.hash.startsWith("#/game/") || e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowLeft") setK(GV.k - 1); else if (e.key === "ArrowRight") setK(GV.k + 1);
+  else if (e.key === "Home") setK(0); else if (e.key === "End") setK(GV.g.plies.length); else return;
+  e.preventDefault();
+});
+
+
+// ---------- personality ----------
+function chip(t) { return el("span", { style: "display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--ring);background:var(--surface-2);font-size:12px;margin:0 6px 6px 0" }, t); }
+function viewStyle() {
+  const S = STYLE;
+  if (!S) { $app.replaceChildren(el("div", { class: "empty" }, "Style data not built yet.")); return; }
+  const A = S.aggression, R = S.risk, K = S.kingSafety, T = S.time, SE = S.sessions, RP = S.repertoire;
+  const habits = [
+    ["Captures", A.captures], ["Checks", A.checks], ["Moves next to enemy king", A.kingzone],
+    ["Games castled", K.castledShare], ["Early queen (first 5 moves)", R.earlyQueenShare], ["Uncastled after move 15", K.uncastled15],
+  ];
+  const tb = T.buckets;
+  const tl = T.timeoutLossState || {}, tw = T.timeoutWinState || {};
+  $app.replaceChildren(
+    el("h1", {}, "Personality & playing style"),
+    el("p", { class: "sub", style: "max-width:820px" }, `Built from ${fmtInt(S.n)} analysed games. Every trait compares you with your own opponents in the same games, so the yardstick is real players at your level facing the same positions, not a made-up average.`),
+    ...(COACH ? [card("Coach's read", COACH.sub + (COACH.games && STATS.total.n > COACH.games
+      ? ` ${fmtInt(STATS.total.n - COACH.games)} more games have been played since; the panels below include them.` : ""),
+      ...COACH.paragraphs.map(t => el("p", { style: "margin:8px 0" }, t)))] : []),
+    el("div", { class: "card", style: "margin-top:16px" }, el("h2", {}, "Your profile at a glance"), el("p", { class: "sub" }, "One label per trait, each derived from the comparison on its card below."),
+      el("div", {}, S.traits.map(t => chip(`${t.name}: ${t.lean}`)))),
+    el("div", { class: "grid g2", style: "margin-top:16px" }, S.traits.map(t => card(t.name, null,
+      el("div", { style: "margin:-2px 0 8px" }, chip(t.lean)),
+      el("ul", { class: "findings" }, t.lines.map(l => el("li", {}, l)))))),
+    el("h2", { class: "section" }, "Habits compared"),
+    el("div", { class: "grid g2" },
+      card("You vs your opponents", "Share of moves (captures, checks, near enemy king) or of games (castling, early queen, uncastled)",
+        barChart({ cats: ["Captures", "Checks", "Near enemy king", "Castled", "Early queen", "Uncastled @15"],
+          series: [{ name: "You", color: "var(--s1)", values: habits.map(h => h[1].me) }, { name: "Opponents", color: "var(--s2)", values: habits.map(h => h[1].opp) }],
+          yFmt: v => fmt(v, 0) + "%" }),
+        tableView(["Habit", "You", "Opponents"], habits.map(h => [h[0], fmt(h[1].me) + "%", fmt(h[1].opp) + "%"]))),
+      card("Think time vs blunders", "Blunders per 100 moves, by how long the move took (first 3 moves of each game excluded)",
+        barChart({ cats: tb.map(b => b.k), series: [{ name: "You", color: "var(--s1)", values: tb.map(b => b.me.blunderPer100) }, { name: "Opponents", color: "var(--s2)", values: tb.map(b => b.opp.blunderPer100) }],
+          yFmt: v => fmt(v, 1), extra: i => [["var(--ink-2)", "your share of moves", fmt(tb[i].me.share) + "%"], ["var(--ink-2)", "their share", fmt(tb[i].opp.share) + "%"]] }),
+        tableView(["Think time", "Your moves", "Your share", "Your blunders/100", "Your accuracy", "Opp. share", "Opp. blunders/100"],
+          tb.map(b => [b.k, fmtInt(b.me.moves), fmt(b.me.share) + "%", fmt(b.me.blunderPer100, 2), fmt(b.me.acc) + "%", fmt(b.opp.share) + "%", fmt(b.opp.blunderPer100, 2)]))),
+      card("Score by position in a session", "A session is a run of games with less than 30 minutes between them",
+        barChart({ cats: SE.byPosition.map(b => b.k), series: [{ name: "Score", color: "var(--s1)", values: SE.byPosition.map(b => b.score) }], yMax: 100,
+          yFmt: v => fmt(v, 0) + "%", extra: i => [["var(--ink-2)", "games", fmtInt(SE.byPosition[i].n)], ["var(--ink-2)", "accuracy", fmt(SE.byPosition[i].acc) + "%"]] }),
+        tableView(["Position", "Games", "Score", "Accuracy"], SE.byPosition.map(b => [b.k, fmtInt(b.n), fmt(b.score) + "%", fmt(b.acc) + "%"]))),
+      card("What the position was when the clock ran out", "Engine evaluation from your side at the final move",
+        el("p", { class: "sub", style: "margin-top:4px" }, "Losses on time"),
+        hbars([["You were better", tl.better || 0], ["Equal", tl.equal || 0], ["You were worse", tl.worse || 0]], "var(--s2)"),
+        el("p", { class: "sub", style: "margin-top:12px" }, "Wins on time"),
+        hbars([["You were better", tw.better || 0], ["Equal", tw.equal || 0], ["You were worse", tw.worse || 0]], "var(--s1)")),
+      card("Repertoire", `Effective number of choices: ${RP.firstMovesEff ?? "–"} first moves as White, ${RP.vsE4Eff ?? "–"} replies to 1.e4, ${RP.vsD4Eff ?? "–"} to 1.d4`,
+        el("p", { class: "sub", style: "margin-top:4px" }, "Your first move as White"), hbars(RP.firstMoves.map(([m, c]) => ["1." + m, c])),
+        el("p", { class: "sub", style: "margin-top:12px" }, "Your reply to 1.e4"), hbars(RP.vsE4.map(([m, c]) => ["1…" + m, c])),
+        el("p", { class: "sub", style: "margin-top:12px" }, "Your reply to 1.d4"), hbars(RP.vsD4.map(([m, c]) => ["1…" + m, c]))),
+    ),
+  );
+}
+
+// ---------- coach (route #/coach; #/improve still works) ----------
+const VCOLOR = { "Double down": "var(--good)", "You handle it well": "var(--good)", "Strength": "var(--good)",
+  "Fix or replace": "var(--crit)", "Prepare against it": "var(--crit)", "Practise": "var(--crit)",
+  "Review the first 10 moves": "var(--warn)", "No clear signal": "var(--gray)", "OK": "var(--gray)" };
+const vchip = v => el("span", { class: "vchip", style: `--c:${VCOLOR[v] || "var(--gray)"}` }, el("i"), v);
+const sfmt = (v, d = 1) => v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), d);
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const pctOf = (a, b) => b ? fmt(100 * a / b, 0) + "%" : "–";
+const moveLabel = (fen, san) => { const p = fen.split(" "); return `${p[5]}${p[1] === "w" ? "." : "…"} ${san}`; };
+function gameLinks(list) { // [[id, ply]] -> links that open the position before your move
+  return el("div", { style: "font-size:12px;margin-top:4px" }, "Games: ",
+    list.flatMap(([id, ply], k) => [k ? " · " : "", gameDate(el("a", { href: `#/game/${id}/${ply}` }, "game"), id)]));
+}
+function divBars(rows, { fmtV = v => sfmt(v), name = "vs expectation", labelW = 170 } = {}) { // rows: {label, v, extra}
+  const m = Math.max(1, ...rows.map(r => Math.abs(r.v ?? 0)));
+  return el("div", {}, rows.map(r => {
+    const v = r.v ?? 0, pos = v >= 0, w = 50 * Math.abs(v) / m, c = pos ? "var(--s1)" : "var(--s2)";
+    return el("div", { class: "dbar", style: `grid-template-columns:${labelW}px 1fr 64px`, onpointermove: ev => showTip(ev, r.label, [[c, name, fmtV(r.v)], ...(r.extra || [])]), onpointerleave: hideTip },
+      el("span", {}, r.label),
+      el("div", { class: "track" }, el("div", { class: "mid" }),
+        el("div", { class: "fill", style: `left:${pos ? 50 : 50 - w}%;width:${w}%;background:${c};border-radius:${pos ? "0 4px 4px 0" : "4px 0 0 4px"};transform-origin:${pos ? "left" : "right"}` })),
+      el("span", { class: "n" }, fmtV(r.v)));
+  }));
+}
+function planItem(p, color) {
+  const neg = p.kind !== "Double down";
+  return el("div", { class: "card prow", style: `--c:${color}` },
+    el("div", { class: "pc1" },
+      el("div", { class: "ptitle" }, p.title),
+      p.impact > 0 ? el("div", { class: "imp", title: neg ? "Game points this costs you per 100 games" : "Game points above what the ratings predict, per 100 games" },
+        `${neg ? "−" : "+"}${fmt(p.impact)}`, el("small", {}, " pts / 100 games")) : null),
+    el("div", { class: "pc2" },
+      el("div", { class: "pev" }, p.evidence),
+      p.link ? el("a", { class: "plink", href: p.link }, "See these games →") : null),
+    el("div", { class: "pc3" },
+      el("div", { class: "pact" }, el("b", {}, neg ? "What to do: " : "Keep doing: "), p.action),
+      p.themes ? el("div", { class: "pthemes" }, "Puzzle themes: " + p.themes) : null));
+}
+function puzzleCard(p) {
+  const side = p.fen.split(" ")[1] === "w" ? "White" : "Black";
+  const holder = el("div", {}, miniBoard(p.fen, null, null));
+  const ans = el("div", { style: "display:none;font-size:13px;margin-top:6px" },
+    `Best: ${p.best}. You played ${p.san} (−${fmt(p.wd, 0)}% winning chance). `, el("a", { href: `#/game/${p.id}/${p.ply}` }, "Open the game →"));
+  const btn = el("button", { style: "margin-top:8px", onclick: () => { holder.replaceChildren(miniBoard(p.fen, p.uci, p.bestUci)); ans.style.display = "block"; btn.remove(); } }, "Show answer");
+  return el("div", { class: "card" }, holder,
+    el("div", { style: "margin-top:8px;font-weight:650" }, `${side} to move: ${p.cat === "Missed a forced mate" ? "find the forced mate" : "find the winning move"}`),
+    el("div", { class: "sub", style: "margin:2px 0 0" }, `From your ${p.tc} game on ${fmtDate(p.end)}`), btn, ans);
+}
+const IMPV = { level: "family", all: false, puzzles: 12, open: {} };
+const STREAK_LABEL = { "0": "Previous game not a loss", "1": "After 1 loss", "2": "After 2 losses in a row", "3+": "After 3+ losses in a row" };
+// A small line chart: points [{label, v}], optional dashed target line. Used for ratings and weekly trends.
+function trendChart(points, { fmtV = v => fmt(v, 1), target = null, color = "var(--s1)", name = "", height = 150 } = {}) {
+  const W = narrow() ? 340 : 520, H = height, L = narrow() ? 54 : 46, R = 14, T = 14, B = narrow() ? 28 : 24;
+  const vals = points.map(q => q.v).filter(v => v != null).concat(target == null ? [] : [target]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (!(hi > lo)) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.14; lo -= pad; hi += pad;
+  const x = i => L + (points.length > 1 ? i * (W - L - R) / (points.length - 1) : (W - L - R) / 2), y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": `Chart: ${name}` });
+  [lo + pad, (lo + hi) / 2, hi - pad].forEach(v => {
+    svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)", "stroke-width": 1 }));
+    const t = svgEl("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }); t.textContent = fmtV(v); svg.append(t);
+  });
+  if (target != null) {
+    svg.append(svgEl("line", { x1: L, x2: W - R, y1: y(target), y2: y(target), stroke: "var(--good)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }));
+    const t = svgEl("text", { x: W - R, y: y(target) - 5, "text-anchor": "end" }); t.textContent = "target"; svg.append(t);
+  }
+  const real = points.map((q, i) => [q, i]).filter(([q]) => q.v != null);
+  if (real.length > 1) svg.append(svgEl("path", { d: real.map(([q, i], k) => `${k ? "L" : "M"}${x(i).toFixed(1)},${y(q.v).toFixed(1)}`).join(""), fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round" }));
+  real.forEach(([q, i]) => {
+    const big = real.length <= 40;
+    const c = svgEl("circle", { cx: x(i), cy: y(q.v), r: big ? 4 : 2, fill: color, stroke: "var(--surface)", "stroke-width": big ? 2 : 0 });
+    const hit = svgEl("circle", { cx: x(i), cy: y(q.v), r: 12, fill: "transparent" });
+    hit.addEventListener("pointermove", ev => showTip(ev, q.label, [[color, name, fmtV(q.v)]]));
+    hit.addEventListener("pointerleave", hideTip);
+    svg.append(c, hit);
+  });
+  [0, points.length - 1].filter((i, k, a) => a.indexOf(i) === k).forEach(i => {
+    const t = svgEl("text", { x: x(i), y: H - 6, "text-anchor": i === 0 ? (points.length > 1 ? "start" : "middle") : "end" }); t.textContent = points[i].short || points[i].label; svg.append(t);
+  });
+  return svg;
+}
+// Progress: the training plan since it started. Every number is compared with earlier games at the same speed.
+function viewProgress() {
+  const P = STATS.progress;
+  if (!P) { $app.replaceChildren(el("div", { class: "empty" }, "No training plan has been set up yet.")); return; }
+  const T = P.targets, start = P.startedAt;
+  const dOpt = { day: "numeric", month: "short" }, day = t => new Date(t).toLocaleDateString(undefined, dOpt);
+  const started = new Date(start * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  const M = [["lostOnTimeWhileBetterPer100", "Lost on time while better, per 100 games", v => fmt(v, 1), false, "games", "Time losses"],
+    ["convertedPct", "Winning positions converted", v => fmt(v, 1) + "%", true, "winningPositions", "Converted"],
+    ["blundersPerGame", "Blunders per game", v => fmt(v, 2), false, "games", "Blunders"]];
+  const chip = (text, color) => el("span", { class: "vchip", style: `--c:${color}` }, el("i", {}), text);
+  const verdict = (S, k, up, basis, target) => {
+    const now = S.since[k], was = S.before[k];
+    if (!S.since.games) return chip("No games yet", "var(--gray)");
+    if (now == null || (S.since[basis] || 0) < (basis === "games" ? 20 : 10)) return chip("Too few games to judge", "var(--gray)");
+    if (target != null && (up ? now >= target : now <= target)) return chip("Target reached", "var(--good)");
+    if (was != null && (up ? now > was : now < was)) return chip("Better than before", "var(--s1)");
+    return chip(target != null ? "Not yet" : "No better yet", "var(--warn)");
+  };
+  const row = (S, k, label, f, up, basis, target) => el("div", { class: "prw" },
+    el("div", { class: "pv" }, S.since[k] == null ? "–" : f(S.since[k])),
+    el("div", { class: "pm" }, el("div", { class: "pn" }, label),
+      el("div", { class: "pd" }, `Before: ${S.before[k] == null ? "–" : f(S.before[k])} over ${fmtInt(S.before.games || 0)} games` + (target != null ? ` · Target: ${up ? "at least" : "under"} ${f(target)}` : ""))),
+    verdict(S, k, up, basis, target));
+  const headFor = S => { const n = S.since.games || 0, r0 = S.before.ratingLast, r1 = S.since.ratingLast;
+    return n ? `${fmtInt(n)} ${n === 1 ? "game" : "games"} since ${started}` + (r1 ? ` · rating ${fmtInt(r1)}` + (r0 ? ` (${sfmt(r1 - r0, 0)} since the start)` : "") : "")
+      : `No games since ${started} yet` + (r0 ? ` · rating ${fmtInt(r0)}` : ""); };
+  const totalSince = P.speeds.reduce((a, S) => a + (S.since.games || 0), 0);
+
+  // 1. the coach's note
+  const note = (P.notes || []).slice().sort((a, b) => a.date < b.date ? 1 : -1)[0];
+  const noteCard = note ? card("Coach's note", new Date(note.date).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    el("div", { class: "lead" }, String(note.text).split("\n").filter(Boolean).map(t => el("p", {}, t)))) : null;
+
+  // the month's goal: one rating to reach, with the long-term goal beneath it
+  const G = P.goals || {}, gm = G.monthly;
+  let goalCard = null;
+  if (gm) {
+    const S = P.speeds.find(x => x.tc === gm.tc) || { since: {}, before: {} };
+    const cur = S.since.ratingLast || S.before.ratingLast || gm.from, span = gm.target - gm.from;
+    const pct = Math.max(0, Math.min(100, 100 * (cur - gm.from) / span)), left = gm.target - cur;
+    const dayMs = 86400000, daysLeft = Math.ceil((new Date(gm.by + "T23:59:59") - new Date(STATS.generated)) / dayMs);
+    const longDate = d => new Date(d + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    const t0 = new Date(P.startDay + "T00:00:00"), t1 = new Date(gm.by + "T23:59:59"), nowT = new Date(STATS.generated);
+    const due = Math.round(gm.from + span * Math.max(0, Math.min(1, (nowT - t0) / (t1 - t0))));      // where a steady climb would be today
+    const rapidGames = S.since.games || 0;
+    const pace = left <= 0 ? ["Goal reached.", "var(--good)"]
+      : !rapidGames ? ["Not started: your first rapid game starts the count.", "var(--gray)"]
+      : cur >= due ? [`On pace: a steady climb would be at ${fmtInt(due)} today.`, "var(--good)"]
+      : [`Behind pace by ${fmtInt(due - cur)}: a steady climb would be at ${fmtInt(due)} today.`, "var(--warn)"];
+    goalCard = el("div", { class: "card goal" },
+      el("div", { class: "gl" }, `${gm.label} goal`),
+      el("div", { class: "gt" }, `Reach ${fmtInt(gm.target)} in ${gm.tc === "rapid" ? "rapid" : gm.tc}`),
+      el("div", { class: "gbar", role: "img", "aria-label": `Rating ${cur}; started at ${gm.from}; goal ${gm.target}` }, el("i", { style: `width:${pct.toFixed(1)}%` })),
+      el("div", { class: "gends" }, el("span", {}, `Start ${fmtInt(gm.from)}`), el("span", {}, `Goal ${fmtInt(gm.target)}`)),
+      el("div", { class: "gnow" }, el("b", {}, `Now ${fmtInt(cur)}`),
+        left <= 0 ? chip("Goal reached", "var(--good)") : el("span", {}, `${fmtInt(left)} to go · ` + (daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left (by ${longDate(gm.by)})` : `the date was ${longDate(gm.by)}`))),
+      el("div", { class: "gpace" }, chip(pace[0], pace[1])),
+      G.long ? el("div", { class: "glong" }, `Long-term goal: ${fmtInt(G.long.target)} by ${longDate(G.long.by)}.`) : null);
+  }
+
+  // at a glance: rating, this week, and the three targets for the main format (rapid games)
+  const R = P.speeds.find(x => x.tc === "rapid") || P.speeds[0];
+  const dot = c => el("i", { class: "gdot", style: `background:${c}` });
+  const state = ([k, , , up, basis]) => {
+    const now = R.since[k], was = R.before[k];
+    if (!R.since.games) return ["no games yet", "var(--gray)"];
+    if (now == null || (R.since[basis] || 0) < (basis === "games" ? 20 : 10)) return ["too few games to judge", "var(--gray)"];
+    if (up ? now >= T[k] : now <= T[k]) return ["target reached", "var(--good)"];
+    if (was != null && (up ? now > was : now < was)) return ["better than before", "var(--s1)"];
+    return ["not yet", "var(--warn)"];
+  };
+  const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const nowD = new Date(STATS.generated), wk = new Date(nowD); wk.setDate(nowD.getDate() - ((nowD.getDay() + 6) % 7));
+  let wkGames = 0, wkDays = 0, bulletAll = 0;
+  for (let i = 0; i < 7; i++) { const d = new Date(wk); d.setDate(wk.getDate() + i); const g = P.days[isoDay(d)] || {}, n = (g.rapid || 0) + (g.blitz || 0); wkGames += n; if (n) wkDays++; }
+  Object.values(P.days).forEach(g => { bulletAll += g.bullet || 0; });
+  const rNow = R.since.ratingLast || R.before.ratingLast, rWas = R.before.ratingLast;
+  const tile = (v, label, st) => el("div", { class: "card tile" }, el("div", { class: "v" }, v), el("div", { class: "l" }, label), st ? el("div", { class: "gs" }, dot(st[1]), st[0]) : null);
+  const glance = el("div", { class: "tiles glance" },
+    tile(rNow ? fmtInt(rNow) : "–", "rapid rating", R.since.ratingLast && rWas ? [`${sfmt(R.since.ratingLast - rWas, 0)} since the start`, R.since.ratingLast >= rWas ? "var(--good)" : "var(--warn)"] : ["no games yet", "var(--gray)"]),
+    tile(fmtInt(wkGames), wkGames === 1 ? "game this week" : "games this week", [`on ${wkDays} of 7 days` + (bulletAll ? ` · ${fmtInt(bulletAll)} one-minute ${bulletAll === 1 ? "game" : "games"} since the start` : ""), bulletAll ? "var(--warn)" : wkDays ? "var(--good)" : "var(--gray)"]),
+    ...M.map(m => tile(R.since[m[0]] == null ? "–" : m[2](R.since[m[0]]), m[5] === "Time losses" ? "lost on time while better, per 100" : m[5] === "Converted" ? "of winning positions converted" : "blunders per game", state(m))));
+
+  // 2. targets
+  const targetCards = P.speeds.map(S => card(cap(S.label), headFor(S), el("div", { class: "prows" }, M.map(m => row(S, m[0], m[1], m[2], m[3], m[4], T[m[0]])))));
+
+  // 3. ratings since the start (one point per rated game)
+  const ratingCards = P.speeds.map(S => {
+    const pts = ((RATINGS && RATINGS[S.tc]) || []).filter(([t]) => t >= start).map(([t, r], i) => ({ label: `Game ${i + 1} · ${fmtDate(t)}`, short: fmtDate(t), v: r }));
+    const r0 = S.before.ratingLast;
+    const all = (r0 ? [{ label: "At the start", short: "start", v: r0 }] : []).concat(pts);
+    return card(cap(S.label), pts.length ? `Rating after each of ${fmtInt(pts.length)} rated ${pts.length === 1 ? "game" : "games"}` : `Rating at the start: ${r0 ? fmtInt(r0) : "–"}`,
+      pts.length ? trendChart(all, { fmtV: v => fmtInt(Math.round(v)), color: `var(--${S.tc === "rapid" ? "s3" : "s2"})`, name: "Rating" })
+        : el("div", { class: "empty" }, "The line starts with your first game."));
+  });
+
+  // 4. week by week: a table and, from the second week, a trend for each target
+  const weekCards = P.speeds.map(S => {
+    if (!S.weeks.length) return card(cap(S.label), "Week by week", el("div", { class: "empty" }, "No games yet."));
+    const wl = w => w.from === w.to ? day(w.from) : `${day(w.from)} – ${day(w.to)}`;
+    const table = el("div", { class: "scroll" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["Week", "Games", "Score", "Time losses", "Converted", "Blunders", "Rating"].map((h, i) => el("th", i ? { class: "num" } : {}, h)))),
+      el("tbody", {}, S.weeks.map(w => el("tr", {},
+        el("td", {}, wl(w)), el("td", { class: "num" }, fmtInt(w.games)), el("td", { class: "num" }, fmt(w.score, 1) + "%"),
+        el("td", { class: "num" }, w.lostOnTimeWhileBetterPer100 == null ? "–" : fmt(w.lostOnTimeWhileBetterPer100, 1)),
+        el("td", { class: "num" }, w.convertedPct == null ? "–" : fmt(w.convertedPct, 1) + "%"),
+        el("td", { class: "num" }, fmt(w.blundersPerGame, 2)), el("td", { class: "num" }, w.ratingLast ? fmtInt(w.ratingLast) : "–"))))));
+    const trends = S.weeks.length > 1 ? el("div", { class: "trio" }, M.map(m => el("div", {}, el("div", { class: "pwk" }, m[1]),
+      trendChart(S.weeks.map(w => ({ label: wl(w) + ` · ${w.games} games`, short: day(w.from), v: w[m[0]] })), { fmtV: m[2], target: T[m[0]], name: m[5], height: 130 }))))
+      : el("p", { class: "sub", style: "margin:10px 0 0" }, "Trend charts appear from the second week.");
+    return card(cap(S.label), "Week by week (weeks run Monday to Sunday)", table, trends);
+  });
+
+  // 5. consistency: one square per day since the start
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = new Date(STATS.generated), d0 = new Date(P.startDay + "T00:00:00");
+  const mondayOf = d => { const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7)); m.setHours(0, 0, 0, 0); return m; };
+  const WEEKS = 16, lastMonday = mondayOf(today), firstShown = new Date(lastMonday); firstShown.setDate(lastMonday.getDate() - 7 * (WEEKS - 1));
+  const monday = mondayOf(d0) > firstShown ? mondayOf(d0) : firstShown;
+  const cells = [];
+  let played = 0, span = 0, bullets = 0;
+  for (const d = new Date(d0); d <= today; d.setDate(d.getDate() + 1)) {       // totals cover the whole plan, not just the weeks shown
+    const g = P.days[iso(d)] || {};
+    span++; if ((g.rapid || 0) + (g.blitz || 0)) played++; bullets += g.bullet || 0;
+  }
+  for (const d = new Date(monday); d <= today || d.getDay() !== 1; d.setDate(d.getDate() + 1)) {
+    const key = iso(d), g = P.days[key] || {}, slow = (g.rapid || 0) + (g.blitz || 0), inRange = key >= P.startDay && d <= today;
+    const label = d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) + ": " +
+      (!inRange ? "outside the plan" : [g.rapid && `${g.rapid} rapid`, g.blitz && `${g.blitz} blitz`, g.bullet && `${g.bullet} one-minute`].filter(Boolean).join(", ") || "no games");
+    cells.push(el("div", { class: "cday" + (!inRange ? " out" : slow >= 3 ? " l3" : slow ? " l1" : "") + (inRange && g.bullet ? " bul" : ""), title: label, role: "img", "aria-label": label },
+      el("span", {}, String(d.getDate()))));
+    if (cells.length >= 7 * (WEEKS + 1)) break;
+  }
+  const shownFrom = monday > d0 ? ` · showing the last ${WEEKS} weeks` : "";
+  const slowTotal = P.speeds.reduce((a, S) => a + (S.since.games || 0), 0);
+  const consistency = card("Days played", `${played} of ${span} ${span === 1 ? "day" : "days"} with a rapid or blitz game · ${fmtInt(slowTotal)} games · 1-minute games: ${fmtInt(bullets)}${shownFrom}`,
+    el("div", { class: "scroll" }, el("div", { class: "calwrap" },
+      el("div", { class: "cal chds" }, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(h => el("div", { class: "chd" }, h))),
+      el("div", { class: "cal" }, cells))),
+    el("div", { class: "legend", style: "margin-top:10px" }, el("span", {}, el("i", { class: "cday l1 key" }), "1–2 games"), el("span", {}, el("i", { class: "cday l3 key" }), "3 or more"),
+      el("span", {}, el("i", { class: "cday bul key" }), "a 1-minute game was played")));
+
+  // 6. openings: are the agreed three being played, and how do they score
+  const O = P.openings, pctOf = (a, b) => b ? Math.round(100 * a / b) : null;
+  const openCards = O.since.map((r, i) => { const b = O.before[i], share = pctOf(r.played.n, r.chances), was = pctOf(b.played.n, b.chances);
+    return card(r.label, r.chances ? `${r.played.n} of ${r.chances} ${r.chances === 1 ? "game" : "games"} since the start` : "No such game since the start yet",
+      el("div", { class: "prw st" }, el("div", { class: "pv" }, share == null ? "–" : share + "%"),
+        el("div", { class: "pm" }, el("div", { class: "pn" }, "Played it"), el("div", { class: "pd" }, `Before: ${was == null ? "–" : was + "%"} of ${fmtInt(b.chances)} games in the previous 12 months`)),
+        !r.chances ? chip("No games yet", "var(--gray)") : share >= 80 ? chip("Sticking to it", "var(--good)") : chip("Not consistently", "var(--warn)")),
+      el("div", { class: "prw st" }, el("div", { class: "pv" }, r.played.score == null ? "–" : fmt(r.played.score, 0) + "%"),
+        el("div", { class: "pm" }, el("div", { class: "pn" }, "Score with it"), el("div", { class: "pd" }, r.other.n ? `With anything else: ${fmt(r.other.score, 0)}% over ${fmtInt(r.other.n)} ${r.other.n === 1 ? "game" : "games"}` : "No games with anything else")),
+        r.played.n < 20 ? chip("Too few games to judge", "var(--gray)") : el("span", {})));
+  });
+  const famTable = O.families.length ? card("Openings you met", "Rapid and blitz games since the start",
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["You were", "Opening", "Games", "Score"].map((h, i) => el("th", i > 1 ? { class: "num" } : {}, h)))),
+      el("tbody", {}, O.families.map(f => el("tr", {}, el("td", {}, cap(f.color)), el("td", { style: "white-space:normal" }, f.family), el("td", { class: "num" }, fmtInt(f.n)), el("td", { class: "num" }, fmt(f.score, 0) + "%"))))))) : null;
+
+  // 7. tactics
+  const tacticCards = P.speeds.map(S => card(cap(S.label), "Per 100 games; lower is better", el("div", { class: "prows" },
+    row(S, "missedTacticsPer100", "Winning tactics missed", v => fmt(v, 1), false, "games", null),
+    row(S, "hungPiecesPer100", "Pieces left hanging", v => fmt(v, 1), false, "games", null))));
+
+  // 8. checklists
+  const lists = [["endgames", "Endgame topics"], ["openings", "Opening fixes"]].filter(([k]) => (P.checklists[k] || []).length).map(([k, title]) => {
+    const items = P.checklists[k], done = items.filter(i => i.done).length;
+    return card(title, `${done} of ${items.length} done`, el("ul", { class: "ticks" }, items.map(i => el("li", { class: i.done ? "done" : "" }, el("span", { class: "tk", "aria-hidden": "true" }, i.done ? "✓" : ""), el("span", {}, i.t, el("span", { class: "sr" }, i.done ? " (done)" : " (to do)"))))));
+  });
+
+  $app.replaceChildren(...[
+    el("h1", {}, "Progress"),
+    el("p", { class: "sub", style: "margin:-8px 0 18px;font-size:13.5px;max-width:900px" }, `The training plan started on ${started}: rapid (10-minute and 15|10) and 5-minute games instead of 1-minute games, three openings, tactics first. Each speed is compared with your own earlier games at that speed. A verdict needs at least 20 games (10 winning positions for conversion).`),
+    goalCard,
+    glance,
+    !totalSince ? el("p", { class: "sub" }, "No games since the plan started yet. This page fills in as you play; it updates every day.") : null,
+    el("h2", { class: "section" }, "Details"),
+    noteCard,
+    el("h2", { class: "section" }, "Targets"), el("div", { class: "grid g2" }, targetCards),
+    el("h2", { class: "section" }, "Ratings"), el("div", { class: "grid g2" }, ratingCards),
+    el("h2", { class: "section" }, "Week by week"), el("div", { class: "grid" }, weekCards),
+    el("h2", { class: "section" }, "Consistency"), consistency,
+    el("h2", { class: "section" }, "Openings"), el("p", { class: "sub" }, "The plan: the Italian as White, the Caro-Kann against 1.e4 and the Slav against 1.d4."),
+    el("div", { class: "grid g3" }, openCards), famTable ? el("div", { style: "margin-top:18px" }, famTable) : null,
+    el("h2", { class: "section" }, "Tactics"), el("div", { class: "grid g2" }, tacticCards),
+    lists.length ? el("h2", { class: "section" }, "Checklists") : null, lists.length ? el("div", { class: "grid g2" }, lists) : null,
+  ].filter(Boolean));
+}
+// Log: the posts made on X about the training plan, word for word (coach/twitter.md), newest day first.
+function viewLog() {
+  const L = STATS.log || { entries: [] };
+  const dfmt = d => new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const entry = e => {
+    const b = e.board;
+    return el("div", { class: "card" },
+      el("h2", {}, e.kind === "day" ? dfmt(e.date) : e.title), e.kind === "day" ? null : el("p", { class: "sub" }, dfmt(e.date)),
+      el("div", { style: "display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start" },
+        el("div", { class: "lead", style: "white-space:pre-line;flex:1 1 300px;min-width:0;overflow-wrap:anywhere" }, e.text),
+        b ? el("div", { style: "flex:none;width:208px" }, miniBoard(b.fen, b.played, b.best),
+          el("div", { style: "margin-top:8px;font-weight:650" }, `${b.moveNo}${b.color === "white" ? "." : "…"}${b.san}`),
+          el("div", { class: "sub", style: "margin:2px 0 0" }, b.bestSan ? `Better: ${b.bestSan}. Red arrow: the move played. Green arrow: the engine's move. ` : "Red arrow: the move played. ",
+            el("a", { href: `#/game/${b.id}/${b.ply}` }, "Open the game →"))) : null));
+  };
+  const days = L.entries.filter(e => e.kind === "day").reverse(), start = L.entries.filter(e => e.kind !== "day");
+  $app.replaceChildren(...[
+    el("h1", {}, "Log"),
+    el("p", { class: "sub", style: "margin:-8px 0 18px;font-size:13.5px;max-width:900px" },
+      "Sreekar is documenting this training plan on X, one post a day: what was done, and whether it was won or lost. These are the posts, word for word. ",
+      L.url ? el("a", { href: L.url, rel: "noopener" }, "Read the thread on X →") : null),
+    !L.entries.length ? el("div", { class: "empty" }, "Nothing posted yet.") : null,
+    days.length ? el("h2", { class: "section" }, "Day by day") : null, days.length ? el("div", { class: "grid" }, days.map(entry)) : null,
+    start.length ? el("h2", { class: "section" }, "Where it started") : null, start.length ? el("div", { class: "grid" }, start.map(entry)) : null,
+  ].filter(Boolean));
+}
+function viewImprove(q) {
+  if (!IMPROVE) { $app.replaceChildren(el("div", { class: "empty" }, "Coach data not built yet. Run build_site.py.")); return; }
+  const scope = q.get("scope") === "all" ? "all" : "recent";
+  const I = IMPROVE[scope];
+  if (!I || !I.games) { $app.replaceChildren(el("div", { class: "empty" }, "Not enough analysed games for this period yet.")); return; }
+  const rerender = () => viewImprove(q);
+  const L = I.leaks, H = I.habits, E = I.endgameEntry, T = I.trends;
+  const range = scope === "all" ? "all your analysed games" : `your games from ${fmtDate(IMPROVE.recentFrom)} to ${fmtDate(IMPROVE.latest)}`;
+  const practise = I.plan.filter(p => p.kind === "Practise"), look = I.plan.filter(p => p.kind === "Look into"), dbl = I.plan.filter(p => p.kind === "Double down");
+
+  // ---- the coach's summary, written from the numbers
+  const phases = [["the clock", L.clock], ["opening mistakes", L.opening], ["middlegame mistakes", L.middlegame], ["endgame mistakes", L.endgame]].sort((a, b) => b[1] - a[1]);
+  const moveLeak = practise.find(p => p.area !== "Clock" && p.area !== "Endgame");
+  const bigTypes = I.endgames.filter(r => r.games >= 100);
+  const techOK = bigTypes.length && bigTypes.every(r => (r.accGap ?? -1) >= 0);
+  const lines = [
+    `Across ${range} (${fmtInt(I.games)}), you dropped ${fmt(L.totalLostPer100)} points per 100 games (a draw counts as half a point). ` +
+      (phases[0][0] === "the clock"
+        ? `The biggest single leak is the clock: ${fmt(L.clock)} of those points went in games you lost on time while you were better.`
+        : `The biggest share went on ${phases[0][0]}: ${fmt(phases[0][1])} points per 100 games.`),
+    L.reachedWinning ? `You reached a winning position (+5 or better) in ${fmtInt(L.reachedWinning)} games and failed to win ${fmtInt(L.notConverted)} of them (${pctOf(L.notConverted, L.reachedWinning)}); ${fmtInt(L.notConvertedTimeout)} of those ${fmtInt(L.notConverted)} were lost on time.` : null,
+    E.aheadNotWon ? `In endgames you entered at least two pawns up and didn't win, ${pctOf(E.aheadTimeouts, E.aheadNotWon)} were lost on time` +
+      (techOK ? `, while your move-by-move accuracy in the common endgame types is equal to or better than your opponents'. The problem is speed, not technique.` : ".") : null,
+    moveLeak ? `Over the board, the costliest kind of mistake is "${moveLeak.title.toLowerCase()}" (${fmt(moveLeak.impact)} points per 100 games).` : null,
+    dbl.length ? `What's working: ${dbl.slice(0, 3).map(p => p.title).join("; ")}.` : null,
+  ].filter(Boolean);
+
+  const tiles = [
+    [fmt(L.totalLostPer100), "points dropped per 100 games"],
+    [pctOf(L.clock, L.totalLostPer100), "of them on the clock, while better"],
+    [pctOf(L.notConverted, L.reachedWinning), "of winning positions not won"],
+    [`${fmt(H.punish.me, 0)}%`, `of opponents' mistakes punished (they punish ${fmt(H.punish.opp, 0)}% of yours)`],
+    T ? [sfmt(T.recent.acc - T.prior.acc), "accuracy change, last 90 days vs before"] : null,
+  ].filter(Boolean);
+
+  // ---- openings
+  const vorder = { "Fix or replace": 0, "Prepare against it": 1, "Review the first 10 moves": 2, "Double down": 3, "You handle it well": 4, "No clear signal": 5 };
+  const ops = I.openings.filter(o => o.level === IMPV.level && (IMPV.all || o.verdict !== "No clear signal"))
+    .sort((a, b) => vorder[a.verdict] - vorder[b.verdict] || b.n - a.n);
+  const problem = new Set(["Fix or replace", "Prepare against it", "Review the first 10 moves"]);
+  const spots = I.openings.filter(o => o.level === IMPV.level && problem.has(o.verdict)).flatMap(o => o.where.map(w => [o, w]))
+    .sort((a, b) => b[1].n - a[1].n).slice(0, 9);
+  const openTable = ops.length ? el("div", { class: "scroll" }, el("table", {},
+    el("thead", {}, el("tr", {}, ["Verdict", "Opening", "Side", "Games", "Score", "Ratings predicted", "Difference", "Win chance after 10 moves vs usual"]
+      .map((h, i) => el("th", { class: i >= 3 ? "num" : "" }, h)))),
+    el("tbody", {}, ops.map(o => el("tr", { class: "click", onclick: () => go(`#/games?color=${o.color}&${o.level}=${encodeURIComponent(o.name)}`) },
+      el("td", {}, vchip(o.verdict)),
+      el("td", { style: "white-space:normal;min-width:240px" }, o.name, [...o.good, ...o.bad].length ? el("div", { class: "sub", style: "margin:0" },
+        cap((VCOLOR[o.verdict] === "var(--good)" ? [...o.good, ...o.bad] : [...o.bad, ...o.good]).join("; "))) : null),
+      el("td", {}, el("span", { class: "dot " + o.color }), " ", o.color),
+      el("td", { class: "num" }, fmtInt(o.n)), el("td", { class: "num" }, fmt(o.score) + "%"), el("td", { class: "num" }, fmt(o.expected) + "%"),
+      el("td", { class: "num" }, sfmt(o.over)), el("td", { class: "num" }, sfmt(o.woDelta, 0))))))) : el("div", { class: "empty" }, "No opening has a clear signal in this period. Try 'All time' or include all openings.");
+
+  const decisions = I.decisions.slice(0, 6);
+
+  // ---- middlegame
+  const MG = I.middlegame;
+  const mgTop = MG.filter(m => m.examples.length).slice(0, 3);
+
+  // ---- endgames
+  const EG = I.endgames;
+  const egPractise = EG.filter(r => r.verdict === "Practise");
+
+  $app.replaceChildren(...[
+    el("div", { style: "display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between" },
+      el("h1", { style: "margin:4px 0" }, "Coach"),
+      el("div", { class: "seg" },
+        el("button", { class: scope === "recent" ? "on" : "", onclick: () => go("#/coach", true) }, `Last 12 months (${fmtInt(IMPROVE.recent.games)} games)`),
+        el("button", { class: scope === "all" ? "on" : "", onclick: () => go("#/coach?scope=all", true) }, `All time (${fmtInt(IMPROVE.all.games)} games)`))),
+    el("p", { class: "sub", style: "max-width:900px" }, "Your coach's read, built only from your own games. Results are always compared with what your pre-game ratings predicted, so who you happened to be paired with doesn't distort the verdicts. A verdict is shown only when there are enough games and the difference is too big to be chance."),
+
+    STATS.progress ? el("p", { class: "sub", style: "margin-top:-4px" }, "Following the training plan? ", el("a", { href: "#/progress" }, "See your progress →")) : null,
+    card("Coach's summary", null, el("div", { class: "lead" }, lines.map(t => el("p", {}, t)))),
+    el("div", { class: "tiles", style: "margin-top:16px" }, tiles.map(([v, l]) => el("div", { class: "card tile" }, el("div", { class: "v" }, v), el("div", { class: "l" }, l)))),
+
+    card("Where your points go", "Points dropped per 100 games, by cause. Every game you didn't win is charged to one cause: the clock (lost on time while better), or the single move that threw away the most winning chance, charged at your winning chance before that move minus what you scored.",
+      hbars([["Clock (lost on time while better)", L.clock, fmt(L.clock)], ["Opening mistakes", L.opening, fmt(L.opening)],
+        ["Middlegame mistakes", L.middlegame, fmt(L.middlegame)], ["Endgame mistakes", L.endgame, fmt(L.endgame)],
+        ["Outplayed gradually / already worse", L.other, fmt(L.other)]].sort((a, b) => b[1] - a[1]), "var(--s2)", 260)),
+
+    el("h2", { class: "section" }, "Your plan"),
+    el("p", { class: "sub", style: "max-width:900px;margin-top:-6px" }, "Each item shows what it is worth in game points per 100 games. Some items overlap: an endgame blunder is both an endgame problem and a tactical one."),
+    ...[["Double down on", "What's working: keep doing it.", dbl, "var(--good)"], ["Look into", "Openings, move choices and habits to investigate.", look, "var(--warn)"],
+      ["Practise", "Skills to train, biggest leak first.", practise, "var(--crit)"]]
+      .map(([t, s, items, c]) => el("div", { class: "pgroup" },
+        el("h3", { style: "margin:0 0 2px;font-size:15px;display:flex;align-items:center;gap:8px" }, el("span", { style: `width:10px;height:10px;border-radius:50%;background:${c};display:inline-block` }), `${t} (${items.length})`),
+        el("p", { class: "sub" }, s),
+        items.length ? el("div", { class: "plist" }, items.slice(0, IMPV.open[t] ? items.length : 6).map(p => planItem(p, c)))
+          : el("div", { class: "card empty" }, "Nothing clear enough to list for this period"),
+        items.length > 6 ? el("div", { style: "margin-top:10px" }, el("button", { onclick: () => { IMPV.open[t] = !IMPV.open[t]; rerender(); } },
+          IMPV.open[t] ? "Show fewer" : `Show ${items.length - 6} more`)) : null)),
+    el("div", { style: "height:16px" }),
+    card("A weekly routine", "Built from the top items in your plan", el("table", { class: "routine" }, el("tbody", {}, I.routine.map(r => el("tr", {}, el("td", { style: "font-weight:650;vertical-align:top" }, r.when), el("td", { style: "white-space:normal" }, r.what)))))),
+
+    (I.clock || []).length ? el("h2", { class: "section" }, "The clock") : null,
+    (I.clock || []).length ? el("div", { class: "card" },
+      el("p", { class: "sub" }, "Games without increment. Time left is a share of the starting time (median). \"Behind\" means you had less time than your opponent at that moment. A winning position is the first time the engine had you at +5 or better."),
+      el("div", { class: "scroll" }, el("table", {},
+        el("thead", {}, el("tr", {}, ["Time control", "After your 10th move: you / opponent", "After your 20th move: you / opponent", "Behind on the clock at move 20",
+          "On reaching +5, games you won: your clock / theirs", "On reaching +5, games you didn't win: your clock / theirs", "Moves still played after +5 (won / not won)"]
+          .map((h, i) => el("th", { class: i ? "num" : "", style: "white-space:normal" }, h)))),
+        el("tbody", {}, I.clock.map(c => el("tr", {},
+          el("td", {}, cap(c.tc) + ` (${fmtInt(c.games)})`),
+          el("td", { class: "num" }, c.m10 ? `${fmt(c.m10.me, 0)}% / ${fmt(c.m10.opp, 0)}%` : "–"),
+          el("td", { class: "num" }, c.m20 ? `${fmt(c.m20.me, 0)}% / ${fmt(c.m20.opp, 0)}%` : "–"),
+          el("td", { class: "num" }, c.m20 ? `${fmt(c.m20.behind, 0)}% of games` : "–"),
+          el("td", { class: "num" }, c.converted ? `${fmt(c.converted.me, 0)}s / ${fmt(c.converted.opp, 0)}s (behind in ${fmt(c.converted.behind, 0)}%)` : "–"),
+          el("td", { class: "num" }, c.notWon ? `${fmt(c.notWon.me, 0)}s / ${fmt(c.notWon.opp, 0)}s (behind in ${fmt(c.notWon.behind, 0)}%)` : "–"),
+          el("td", { class: "num" }, c.converted && c.notWon ? `${fmt(c.converted.movesLeft, 0)} / ${fmt(c.notWon.movesLeft, 0)}` : "–")))))),
+      (I.clockYears || []).length > 1 ? el("div", { style: "margin-top:18px" },
+        el("h3", {}, "Losses on time from a better position, by year"),
+        el("p", { class: "sub" }, "Games lost on time while the engine had you at +1 or better, per 100 games played that year (years with 50+ games)."),
+        hbars(I.clockYears.map(y => [`${y.year} (${fmtInt(y.games)} games)`, y.per100, fmt(y.per100, 1)]), "var(--s2)", 200)) : null) : null,
+
+    el("h2", { class: "section" }, "Openings"),
+    el("div", { class: "card" },
+      el("div", { class: "filters" },
+        el("div", { class: "seg" },
+          el("button", { class: IMPV.level === "family" ? "on" : "", onclick: () => { IMPV.level = "family"; rerender(); } }, "Openings"),
+          el("button", { class: IMPV.level === "variation" ? "on" : "", onclick: () => { IMPV.level = "variation"; rerender(); } }, "Variations")),
+        el("label", { style: "font-size:13px;color:var(--ink-2)" }, (() => { const c = el("input", { type: "checkbox", onchange: e => { IMPV.all = e.target.checked; rerender(); } }); c.checked = IMPV.all; return c; })(), " include openings with no clear signal")),
+      el("p", { class: "sub" }, `"Difference" is your score minus what the ratings predicted, in points per 100 games. "Win chance after 10 moves" compares your winning chance after move 10 in this opening with your average after move 10 with the same colour. Openings need 25+ games, variations 20+. Click a row to see the games.`),
+      openTable),
+    spots.length ? el("div", { class: "card", style: "margin-top:16px" }, el("h2", {}, "Where you go wrong in these openings"),
+      el("p", { class: "sub" }, "The first mistake you most often make in your problem openings. Red arrow: what you played. Green arrow: the engine's move. Board shown from your side."),
+      el("div", { class: "posgrid" }, spots.map(([o, w]) => el("div", {},
+        miniBoard(w.fen, w.uci, w.bestUci),
+        el("div", { style: "margin-top:8px;font-weight:650" }, `${o.name} (${o.color})`),
+        el("div", { style: "font-size:13px" }, `After ${w.line || "the start"}, you played ${moveLabel(w.fen, w.san)} in ${w.n} games. Better: ${w.best ?? "?"}.`),
+        el("div", { class: "sub", style: "margin:2px 0 0" }, `Average cost: ${fmt(w.avgDrop, 0)}% winning chance`),
+        gameLinks(w.games))))) : null,
+    decisions.length ? el("div", { class: "card", style: "margin-top:16px" }, el("h2", {}, "Your move choices in the opening"),
+      el("p", { class: "sub" }, "Positions you reached many times where you've tried different moves. Score is compared with what the ratings predicted, in points per 100 games. A recommendation appears only when one move clearly beats another (30+ games each, a gap of 8+ points, and too large to be chance)."),
+      el("div", { class: "decgrid" }, decisions.map(d => el("div", { class: "dec" },
+        miniBoard(d.fen, null, null), el("div", { class: "decb" },
+        el("div", { style: "font-weight:650" }, `After ${d.line || "the start"} (you're ${d.white ? "White" : "Black"})`),
+        el("table", { style: "margin-top:4px" }, el("thead", {}, el("tr", {}, ["Your move", "Games", "vs expected"].map((h, i) => el("th", { class: i ? "num" : "" }, h)))),
+          el("tbody", {}, d.options.map(o => el("tr", {}, el("td", {}, o.move), el("td", { class: "num" }, fmtInt(o.n)), el("td", { class: "num" }, sfmt(o.over)))))),
+        el("div", { style: "font-size:13px;margin-top:6px" }, d.rec ? el("b", {}, `Play ${d.rec.play}, not ${d.rec.instead} (${sfmt(d.rec.gain)} per 100 games)`) : "No move is clearly better here: the differences are within chance.")))))) : null,
+
+    el("h2", { class: "section" }, "Middlegame"),
+    card("What goes wrong in your middlegames", "Points per 100 games lost to middlegame mistakes and blunders, by what happened on the board (counting only the decisive mistake of each game you didn't win)",
+        hbars(MG.map(m => [m.cat, m.lostPer100, fmt(m.lostPer100) + " pts"]), "var(--s2)", 290),
+        tableView(["What happened", "Mistakes + blunders", "Share", "Avg. win-chance drop", "Decided a game", "Points lost / 100 games"],
+          MG.map(m => [m.cat, fmtInt(m.n), fmt(m.share) + "%", fmt(m.avgDrop, 0) + "%", fmtInt(m.decisive), fmt(m.lostPer100)])),
+        el("details", { class: "more" }, el("summary", {}, "How each type is detected"),
+          el("ul", { class: "findings" }, [
+        "Missed a winning tactic: you were at least a pawn better, the engine's move was a capture or check, and your move gave away at least two pawns' worth.",
+        "Hung a piece: the opponent's best reply takes a piece of yours (knight or bigger) that you can't recapture.",
+        "Lost material to a cheaper attacker: the best reply takes a piece with a less valuable one.",
+        "Allowed a fork / double attack: the best reply attacks two of your valuable pieces (or king and piece) at once.",
+        "Exposed king: the best reply is a strong check. Walked into a forced mate: after your move the engine sees mate against you.",
+        "Dropped a pawn / lost an exchange: the best reply is another capture. Positional / calculation: none of the above; the move simply made the position worse.",
+      ].map(t => el("li", {}, t))))),
+    ...mgTop.map(m => el("div", { class: "card", style: "margin-top:16px" }, el("h2", {}, m.cat),
+      el("p", { class: "sub" }, `${fmtInt(m.n)} middlegame mistakes/blunders of this kind (${fmt(m.share)}% of all), deciding ${fmtInt(m.decisive)} games. Puzzle themes: ${m.themes}.`),
+      el("p", { style: "margin:0 0 12px" }, el("b", {}, "Coach's tip: "), m.advice),
+      el("div", { class: "posgrid" }, m.examples.slice(0, 4).map(e => el("div", {},
+        miniBoard(e.fen, e.uci, e.bestUci),
+        el("div", { style: "margin-top:6px;font-size:13px" }, `${moveLabel(e.fen, e.san)} (better: ${e.best ?? "?"}), −${fmt(e.wd, 0)}% win chance`),
+        el("div", { style: "font-size:12px" }, el("a", { href: `#/game/${e.id}/${e.ply}` }, `${fmtDate(e.end)} → open the game`))))))),
+
+    el("h2", { class: "section" }, "Endgames"),
+    E.aheadNotWon ? el("p", { class: "lead", style: "margin-bottom:12px" }, `You reached ${fmtInt(E.games)} endgames, ${fmtInt(E.ahead)} of them at least two pawns up. You didn't win ${fmtInt(E.aheadNotWon)} of those, and ${fmtInt(E.aheadTimeouts)} (${pctOf(E.aheadTimeouts, E.aheadNotWon)}) of the ones you didn't win were lost on time.`) : null,
+    el("div", { class: "grid" },
+      card("Your endgame accuracy vs your opponents'", "Your average move accuracy minus your opponents', per endgame type (positive = you play these better). Types with fewer than 400 of your moves are marked: too few for a verdict.",
+        divBars(EG.map(r => ({ label: r.type + (r.moves < 400 ? " (few moves)" : ""), v: r.accGap, extra: [["var(--ink-2)", "you", fmt(r.myAcc) + "%"], ["var(--ink-2)", "opponents", fmt(r.oppAcc) + "%"], ["var(--ink-2)", "your moves", fmtInt(r.moves)]] })),
+          { name: "accuracy gap", fmtV: v => sfmt(v), labelW: 320 })),
+      card("Results by endgame type", "A game counts once for each type it passes through. Ahead / behind = at least two pawns up / down on reaching it.",
+        el("div", { class: "scroll" }, el("table", {},
+          el("thead", {}, el("tr", {}, ["Type", "Games", "Converted (ahead)", "Held (level)", "Saved (behind)", "Not won from ahead: lost on time", "Verdict"].map((h, i) => el("th", { class: i && i < 6 ? "num" : "" }, h)))),
+          el("tbody", {}, EG.map(r => el("tr", {}, el("td", {}, r.type), el("td", { class: "num" }, fmtInt(r.games)),
+            el("td", { class: "num" }, `${fmt(r.convert, 0)}% (${r.aheadN})`), el("td", { class: "num" }, `${fmt(r.hold, 0)}% (${r.levelN})`),
+            el("td", { class: "num" }, `${fmt(r.save, 0)}% (${r.behindN})`), el("td", { class: "num" }, `${r.aheadTimeouts} of ${r.aheadNotWon}`),
+            el("td", {}, vchip(r.verdict))))))))),
+    ...egPractise.map(r => el("div", { class: "card", style: "margin-top:16px" }, el("h2", {}, `Practise: ${r.type.toLowerCase()}`),
+      el("p", { class: "sub" }, cap(r.bad.join("; ")) + "."),
+      el("p", { style: "margin:0 0 8px" }, el("b", {}, "Coach's tip: "), r.advice),
+      r.examples.length ? el("div", { style: "font-size:13px" }, "Games where you were ahead and didn't win: ",
+        r.examples.flatMap((x, k) => [k ? " · " : "", el("a", { href: `#/game/${x.id}/${x.ply}` }, `${fmtDate(x.end)} (${fmtEval(x.eval)}, ${x.outcome})`)])) : null)),
+
+    el("h2", { class: "section" }, "Habits"),
+    el("p", { class: "sub", style: "margin-top:-6px" }, "Score compared with what the ratings predicted, in points per 100 games. Blue: above expectation. Orange: below."),
+    el("div", { class: "grid g2" },
+      H.afterLosses.length ? card("After losing streaks", "Your next game in the same session, by how many losses in a row came just before it",
+        divBars(H.afterLosses.map(r => ({ label: STREAK_LABEL[r.k], v: r.over, extra: [["var(--ink-2)", "games", fmtInt(r.n)]] })))) : null,
+      H.sessionPos.length ? card("Long sessions", "By position within a session (games less than 30 minutes apart)",
+        divBars(H.sessionPos.map(r => ({ label: r.k, v: r.over, extra: [["var(--ink-2)", "games", fmtInt(r.n)]] })))) : null,
+      H.hours.length ? card("Hour of day", "Hours with 40+ games, in India time (IST)",
+        divBars(H.hours.map(r => ({ label: `${String(r.h).padStart(2, "0")}:00`, v: r.over, extra: [["var(--ink-2)", "games", fmtInt(r.n)]] })))) : null,
+      card("Punishing mistakes", "After the other side's mistake or blunder, how often the reply was the best or a good move",
+        hbars([["You", H.punish.me, `${fmt(H.punish.me)}%`], ["Your opponents", H.punish.opp, `${fmt(H.punish.opp)}%`]]),
+        el("p", { class: "sub", style: "margin-top:8px" }, `Based on ${fmtInt(H.punish.meN)} of their mistakes and ${fmtInt(H.punish.oppN)} of yours.`)),
+      el("div", { class: "card", style: "grid-column:1 / -1" }, el("h2", {}, "Time controls"), el("div", { class: "scroll" }, el("table", {},
+        el("thead", {}, el("tr", {}, ["Time control", "Games", "Score", "Ratings predicted", "Difference", "Accuracy", "Losses on time"].map((h, i) => el("th", { class: i ? "num" : "" }, h)))),
+        el("tbody", {}, H.timeControls.map(r => el("tr", {}, el("td", {}, cap(r.tc)), el("td", { class: "num" }, fmtInt(r.n)), el("td", { class: "num" }, fmt(r.score) + "%"),
+          el("td", { class: "num" }, fmt(r.expected) + "%"), el("td", { class: "num" }, sfmt(r.over)), el("td", { class: "num" }, fmt(r.acc) + "%"),
+          el("td", { class: "num" }, fmt(r.timeoutShareOfLosses, 0) + "% of losses")))))))),
+
+    T ? el("div", { style: "margin-top:16px" }, card("Are you improving?", `Your last 90 days (${fmtInt(T.recent.games)} games) compared with the period before (${fmtInt(T.prior.games)} games)`,
+      el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Measure", "Before", "Last 90 days", "Change"].map((h, i) => el("th", { class: i ? "num" : "" }, h)))),
+        el("tbody", {}, [["Accuracy", "acc", 1, "%"], ["Blunders per 100 moves", "blunderPer100Moves", -1, ""], ["Missed tactics per 100 games", "missedTacticsPer100Games", -1, ""],
+          ["Lost on time while better, per 100 games", "timeoutWhileBetterPer100Games", -1, ""], ["Winning positions converted", "conversion", 1, "%"], ["Score vs ratings' prediction (per 100 games)", "overExpected", 1, ""]]
+          .map(([lab, k, dir, unit]) => {
+            const a = T.prior[k], b = T.recent[k], d = a == null || b == null ? null : b - a;
+            const better = d == null || Math.abs(d) < 0.5 ? null : d * dir > 0;
+            const show = x => k === "overExpected" ? sfmt(x) : fmt(x) + unit;
+            return el("tr", {}, el("td", { style: "white-space:normal;min-width:150px" }, lab), el("td", { class: "num" }, show(a)), el("td", { class: "num" }, show(b)),
+              el("td", { class: "num", style: `color:${better == null ? "var(--ink-2)" : better ? "var(--good-ink)" : "var(--crit-ink)"}` },
+                d == null ? "–" : `${sfmt(d)} ${better == null ? "(about the same)" : better ? "▲ better" : "▼ worse"}`));
+          })))))) : null,
+
+    el("h2", { class: "section" }, "Your puzzle set"),
+    el("p", { class: "sub", style: "margin-top:-6px;max-width:900px" }, "Positions from your own games where a winning shot or a forced mate was there and you missed it, most recent first. Find the move, then check the answer."),
+    el("div", { class: "posgrid" }, I.puzzles.slice(0, IMPV.puzzles).map(puzzleCard)),
+    I.puzzles.length > IMPV.puzzles ? el("div", { style: "margin-top:12px" }, el("button", { onclick: () => { IMPV.puzzles = I.puzzles.length; rerender(); } }, `Show all ${I.puzzles.length} puzzles`)) : null,
+  ].filter(Boolean));
+}
+
+
+// ---------- router ----------
+function go(h, replace) { if (replace) { history.replaceState(history.state, "", h); route(); } else location.hash = h; }
+let HIST_I = null, POPPED = false, LAST_PAGE = null, LEFT_AT = null;
+const SCROLL = {};
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+addEventListener("popstate", () => { POPPED = true; });
+async function route() {
+  const h = location.hash || "#/";
+  const popped = POPPED; POPPED = false;
+  if (HIST_I != null && LEFT_AT !== h) SCROLL[HIST_I] = scrollY;      // leaving a page: note where the visitor was
+  LEFT_AT = h;
+  if (history.state && history.state.i != null) HIST_I = history.state.i;
+  else { HIST_I = HIST_I == null ? 0 : HIST_I + 1; history.replaceState({ i: HIST_I }, ""); delete SCROLL[HIST_I]; }
+  const [path, qs] = h.slice(1).split("?");
+  const parts = path.split("/").filter(Boolean);
+  try {
+    // a game's moves download alongside the rest instead of after it
+    if (parts[0] === "game" && /^\d{1,20}$/.test(parts[1] || "") && !GAME_FILE[parts[1]]) GAME_FILE[parts[1]] = fetch(`data/g/${parts[1]}.json`);
+    await loadData(parts[0]);
+    if (!INDEX && parts[0] === "games") { $app.replaceChildren(el("div", { class: "empty" }, "Loading games…")); KICK_INDEX(); await INDEX_READY; }
+  } catch (e) { $app.replaceChildren(el("div", { class: "empty" }, "Could not load the data. Please refresh the page.")); return; }
+  if ((location.hash || "#/") !== h) return;   // the visitor moved on while the games were loading
+  hideTip();
+  ["o", "d", "i", "p", "l", "g", "s"].forEach(n => document.getElementById("nav-" + n).classList.remove("on"));
+  if (parts[0] === "deep") { document.getElementById("nav-d").classList.add("on"); viewDeep(); }
+  else if (parts[0] === "coach" || parts[0] === "improve") { document.getElementById("nav-i").classList.add("on"); viewImprove(new URLSearchParams(qs || "")); }
+  else if (parts[0] === "games") { document.getElementById("nav-g").classList.add("on"); viewGames(new URLSearchParams(qs || "")); }
+  else if (parts[0] === "game") { document.getElementById("nav-g").classList.add("on"); await viewGame(parts[1], parts[2] != null ? +parts[2] : 0); }
+  else if (parts[0] === "style") { document.getElementById("nav-s").classList.add("on"); viewStyle(); }
+  else if (parts[0] === "progress") { document.getElementById("nav-p").classList.add("on"); viewProgress(); }
+  else if (parts[0] === "log") { document.getElementById("nav-l").classList.add("on"); viewLog(); }
+  else { document.getElementById("nav-o").classList.add("on"); viewHome(); }
+  nameCharts($app);
+  const sameGame = parts[0] === "game" && LAST_PAGE === "game/" + parts[1];   // stepping through one game: stay put
+  LAST_PAGE = parts[0] === "game" ? "game/" + parts[1] : parts[0] || "";
+  if (popped && SCROLL[HIST_I] != null) scrollTo(0, SCROLL[HIST_I]); else if (!sameGame) scrollTo(0, 0);
+  if (!["game", "games"].includes(parts[0])) animateIn(); else { if (REVEAL) { REVEAL.disconnect(); REVEAL = null; } if (REVEAL_STOP) { REVEAL_STOP(); REVEAL_STOP = null; } }
+  if (new URLSearchParams(location.search).has("audit")) setTimeout(audit, 400);
+}
+// ?audit: list every element that sticks out of the viewport (used by tools/responsive.py)
+function audit() {
+  const W = document.documentElement.clientWidth, bad = [];
+  document.querySelectorAll("header *, main *").forEach(e => {
+    if (e.closest(".scroll, .moves, nav") && !e.matches(".scroll, nav")) return;   // scrolls by design
+    const r = e.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    if (r.right > W + 1 || r.left < -1) {
+      const par = e.parentElement && e.parentElement.getBoundingClientRect();
+      if (par && (par.right > W + 1 || par.left < -1) && !e.parentElement.matches("main, header")) return;  // report the outermost only
+      bad.push(`${e.tagName.toLowerCase()}.${(e.className && e.className.baseVal == null ? e.className : "").toString().replace(/ /g, ".")} right=${Math.round(r.right)} text=${(e.textContent || "").slice(0, 50).replace(/\s+/g, " ")}`);
+    }
+  });
+  const doc = document.documentElement.scrollWidth;
+  const out = { width: W, docWidth: doc, overflow: doc > W + 1, bad: bad.slice(0, 20), nBad: bad.length };
+  let pre = document.getElementById("audit-out");
+  if (!pre) { pre = el("pre", { id: "audit-out", style: "display:none" }); document.body.append(pre); }
+  pre.textContent = "AUDIT" + JSON.stringify(out) + "ENDAUDIT";
+}
+addEventListener("hashchange", route);
+// Background cache (sw.js): on the live site only. Locally it is off unless the address has ?sw (used by tools/sw_test.py).
+(() => {
+  const qs = new URLSearchParams(location.search);
+  if (!("serviceWorker" in navigator) || qs.has("audit") || !(location.protocol === "https:" || qs.has("sw"))) return;
+  let used = false;
+  ["pointerdown", "keydown", "touchstart", "wheel"].forEach(ev => addEventListener(ev, () => { used = true; }, { passive: true, capture: true }));
+  navigator.serviceWorker.addEventListener("message", e => {
+    const d = e.data || {};
+    if (d.type !== "chess-updated" || d.first) return;                 // first: the snapshot was just saved for the first time
+    let done = null;
+    try { done = sessionStorage.getItem("chess-applied"); sessionStorage.setItem("chess-applied", d.v); } catch (err) {}
+    if (!used && done !== d.v) { location.reload(); return; }          // nothing touched yet: show the new version straight away
+    if (document.getElementById("upd")) return;
+    document.body.append(el("div", { id: "upd", role: "status" }, "New games have been added.", el("button", { onclick: () => location.reload() }, "Refresh")));
+  });
+  setTimeout(async () => {             // well after the first page has drawn
+    try {
+      const j = await (await fetch("data/version.json", { cache: "no-store" })).json();
+      if (j && j.disable === true) {     // the off-switch: remove this site's worker and its snapshots, and do not register
+        const r = await navigator.serviceWorker.getRegistration();
+        if (r && r.scope === new URL("./", location.href).href) await r.unregister();
+        for (const k of await caches.keys()) if (k === "chess-meta" || k.startsWith("chess-snap-")) await caches.delete(k);
+        return;
+      }
+      if (j && typeof j.v === "string") await navigator.serviceWorker.register("sw.js");
+    } catch (err) {}
+  }, 3000);
+})();
+let wasNarrow = narrow();   // charts are drawn for the screen size: redraw when crossing the phone breakpoint
+addEventListener("resize", () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); const y = scrollY; route().then(() => scrollTo(0, y)); } });
+route();
+</script>
+</body>
+</html>
