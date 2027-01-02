@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YojTHn7WOWS+qHTauQNvJL74uBoXfUpWehbefCcv4nU='; style-src-elem 'sha256-M087zPm8RhiLVDbx1t6EVt8gru9fjVGfCPlh9bkWpR8='; style-src-attr 'none'; img-src data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sreekar as a chess player: his habits, his years at the board and his bests, read from every game he has played on chess.com.">
+<meta name="theme-color" content="#f5f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1110" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23143328'/%3E%3Crect x='14' y='14' width='18' height='18' fill='%23fff'/%3E%3Crect x='32' y='32' width='18' height='18' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/bricolage-grotesque-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/figtree-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/figtree-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/figtree-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<title>Sreekar · Chess</title>
+<style>
+/* Layout idea: a calm page around one green table. One deep-green panel (the felt) holds the board where his
+   checkmates landed; everything else is quiet paper, a lot of air, one green for the marks. Words are few and large. */
+@font-face { font-family: "Bricolage Grotesque"; font-weight: 600; font-display: swap; src: url(fonts/bricolage-grotesque-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 400; font-display: swap; src: url(fonts/figtree-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 500; font-display: swap; src: url(fonts/figtree-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Figtree"; font-weight: 600; font-display: swap; src: url(fonts/figtree-600-normal.woff2) format("woff2"); }
+:root {
+  color-scheme: light;
+  --bg: #f5f5f0; --panel: #ffffff; --panel-2: #ecece6; --ink: #191b1a; --ink-2: #595d5a; --ink-3: #6b6f6c; --faint: #a3a7a3; --rule: rgba(25,27,26,.09); --grid: #eeeee9; --axis: #cdcfca;
+  --accent: #1f7a4d; --accent-ink: #1a6841;
+  --s1: #1f7a4d; --s2: #2f7de1; --s3: #b7791f;
+  --win: #1f7a4d; --loss: #c2452d; --draw: #6b6f6c;
+  --band-a: rgba(31,122,77,.08); --band-b: rgba(25,27,26,.035);
+  --felt: radial-gradient(120% 90% at 100% 100%, rgba(110,190,140,.30), transparent 60%), linear-gradient(155deg, #0e1d18 0%, #143328 40%, #1b4634 74%, #265c44 100%);
+  --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --shadow: 0 1px 2px rgba(25,27,26,.04), 0 16px 36px -24px rgba(25,27,26,.18);
+  --bib: #ffffff; --sq-l: #ecebe2; --sq-d: #7d9f7c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0f1110; --panel: #171a18; --panel-2: #222624; --ink: #ecebe6; --ink-2: #a8aca8; --ink-3: #8e938f; --faint: #6a6f6b; --rule: rgba(255,255,255,.09); --grid: #222624; --axis: #3d423f;
+    --accent: #4fbf83; --accent-ink: #7fd9a6;
+    --s1: #4fbf83; --s2: #4a95f0; --s3: #e0a542;
+    --win: #4fbf83; --loss: #f0765a; --draw: #8e938f;
+    --band-a: rgba(79,191,131,.10); --band-b: rgba(255,255,255,.035);
+    --felt: radial-gradient(120% 90% at 100% 100%, rgba(110,190,140,.22), transparent 60%), linear-gradient(155deg, #0c1915 0%, #122c23 40%, #183e2e 74%, #21503b 100%);
+    --shadow: none; --bib: #1c201e; --sq-l: #d9d8cf; --sq-d: #6f8f6e;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.55 var(--body); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; overflow-wrap: break-word; }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+@media (max-width: 700px) { .wrap { padding: 0 18px; } }
+
+header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.bar { display: flex; align-items: center; gap: 4px 28px; min-height: 64px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font: 600 1.125rem/1 var(--display); letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
+.brand svg { width: 22px; height: 22px; display: block; }
+nav { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; max-width: 100%; }
+nav a { color: var(--ink-2); font-weight: 500; font-size: 0.9688rem; padding: 8px 14px; border-radius: 999px; white-space: nowrap; text-decoration: none; }
+nav a:hover { color: var(--ink); }
+nav a.on { color: var(--ink); background: var(--panel); box-shadow: var(--shadow); }
+@media (max-width: 700px) { .bar { padding-top: 12px; padding-bottom: 8px; min-height: 0; } nav { margin-left: -9px; width: calc(100% + 18px); gap: 0; justify-content: space-between; } nav a { padding: 7px 9px; font-size: 0.9375rem; } }
+@media (max-width: 350px) { nav a { padding: 7px 6px; font-size: 0.875rem; } }
+
+.eyebrow { font: 600 0.8125rem/1.2 var(--body); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.eyebrow a { text-decoration-color: transparent; }
+h1, h2, h3 { margin: 0; text-wrap: balance; font-family: var(--display); font-weight: 600; overflow-wrap: anywhere; }
+h1 { font-size: clamp(2.5rem, 6vw, 4.25rem); line-height: 1; letter-spacing: -.035em; }
+h2 { font-size: clamp(1.75rem, 3.6vw, 2.625rem); line-height: 1.06; letter-spacing: -.028em; }
+h3 { font-size: 1.3125rem; line-height: 1.18; letter-spacing: -.015em; }
+p { margin: 0; }
+.lede { font-size: 1.25rem; line-height: 1.45; color: var(--ink-2); max-width: 46ch; }
+.sub { color: var(--ink-2); font-size: 0.9688rem; line-height: 1.45; max-width: 60ch; }
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* the felt: the one loud surface, used once */
+.felt { background: var(--felt); color: #fff; border-radius: 32px; margin-top: 10px; padding: 56px 56px 50px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 24px 48px; align-items: center; overflow: hidden; }
+.felt .eyebrow { color: rgba(255,255,255,.82); }
+.felt h1 { font-size: clamp(2.75rem, 5.6vw, 4.25rem); margin: 16px 0 16px; }
+.felt .lede { color: rgba(255,255,255,.9); }
+.felt .facts { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 38px; }
+.felt .facts div { font-size: 0.875rem; color: rgba(255,255,255,.85); }
+.felt .facts b { display: block; white-space: nowrap; font: 600 2rem/1.05 var(--display); letter-spacing: -.02em; color: #fff; margin-bottom: 2px; }
+.felt .art { max-width: 380px; width: 100%; justify-self: center; }
+.felt .art svg { display: block; width: 100%; height: auto; overflow: visible; }
+.felt .cap { font-size: 0.8438rem; color: rgba(255,255,255,.92); text-align: center; margin-top: 12px; }
+@media (max-width: 900px) { .felt { grid-template-columns: minmax(0, 1fr); padding: 34px 24px 28px; border-radius: 24px; } .felt .facts { margin-top: 26px; } }
+svg.mates .cell { fill: rgba(255,255,255,.07); }
+svg.mates .cell.d { fill: rgba(255,255,255,.015); }
+svg.mates .frame { fill: none; stroke: rgba(255,255,255,.5); stroke-width: 1.2; }
+svg.mates .pip { fill: #fff; }
+svg.mates text { fill: rgba(255,255,255,.85); font-family: var(--body); font-size: 11px; }
+svg.mates g:hover .pip { fill: #c9f3d9; }
+
+.phead { padding-top: 58px; padding-bottom: 6px; }
+.phead h1 { margin: 14px 0 14px; font-size: clamp(2.375rem, 5.4vw, 3.75rem); }
+@media (max-width: 700px) { .phead { padding-top: 30px; } }
+section.sec { padding-top: 92px; }
+section.sec.tight { padding-top: 48px; }
+.sechead { margin-bottom: 30px; display: grid; gap: 10px; }
+@media (max-width: 700px) { section.sec { padding-top: 60px; } section.sec.tight { padding-top: 36px; } .sechead { margin-bottom: 22px; } }
+.more { display: inline-block; margin-top: 26px; font-weight: 600; font-size: 1rem; }
+
+.panel { background: var(--panel); border-radius: 22px; padding: 28px 30px; min-width: 0; box-shadow: var(--shadow); }
+@media (prefers-color-scheme: dark) { .panel { border: 1px solid var(--rule); } }
+@media (max-width: 700px) { .panel { padding: 20px; border-radius: 18px; } }
+.grid { display: grid; gap: 20px; }
+.grid > * { min-width: 0; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+.stack > * { min-width: 0; }
+.panel h3 + .sub { margin-top: 6px; margin-bottom: 18px; }
+.panel h3.solo { margin-bottom: 14px; }
+
+.trait { display: grid; grid-template-rows: auto 1fr auto; gap: 8px; }
+.trait p { color: var(--ink-2); font-size: 1rem; line-height: 1.45; }
+.trait svg { display: block; width: 100%; height: auto; margin-top: 14px; overflow: visible; }
+.trait .count { font: 600 3.5rem/1 var(--display); letter-spacing: -.03em; color: var(--accent); margin-top: 10px; }
+.trait .count small { display: block; font: 400 0.875rem/1.3 var(--body); letter-spacing: 0; color: var(--ink-3); margin-top: 6px; }
+
+/* the read: six short statements */
+.says { display: grid; gap: 0; }
+.say { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px 20px; padding: 34px 0; border-top: 1px solid var(--rule); }
+.say:first-child { border-top: 0; padding-top: 6px; }
+.say .i { font: 600 0.9375rem/1.9 var(--display); color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.say h2 { font-size: clamp(1.625rem, 3.4vw, 2.5rem); }
+.say p { grid-column: 2; color: var(--ink-2); font-size: 1.1562rem; line-height: 1.5; max-width: 52ch; margin-top: 6px; }
+@media (max-width: 700px) { .say { grid-template-columns: 34px minmax(0, 1fr); gap: 4px 8px; padding: 24px 0; } .say p { font-size: 1.0625rem; } }
+
+.chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 26px 28px; margin-top: 30px; }
+.chapter .n { font: 600 0.875rem/1 var(--display); color: var(--accent-ink); }
+.chapter h3 { margin: 8px 0 3px; }
+.chapter .when { font-size: 0.8438rem; color: var(--ink-3); }
+.chapter p { font-size: 0.9688rem; line-height: 1.45; color: var(--ink-2); margin-top: 8px; }
+
+.now { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 24px 48px; align-items: center; }
+.now h2 { margin-top: 10px; }
+.now p { color: var(--ink-2); max-width: 44ch; margin-top: 12px; font-size: 1.125rem; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.trio div { font-size: 0.875rem; color: var(--ink-2); line-height: 1.35; }
+.trio b { display: block; font: 600 1.875rem/1.1 var(--display); letter-spacing: -.02em; color: var(--ink); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+@media (max-width: 800px) { .now { grid-template-columns: minmax(0, 1fr); } }
+
+/* peak ratings as score cards */
+.bibs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 20px; }
+.bib { position: relative; background: var(--bib); border-radius: 14px; padding: 30px 20px 22px; text-align: center; box-shadow: var(--shadow); }
+@media (prefers-color-scheme: dark) { .bib { border: 1px solid var(--rule); } }
+.bib .d { font: 600 0.8125rem/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-ink); }
+.bib .t { font: 600 clamp(2.75rem, 5.4vw, 3.5rem)/1 var(--display); letter-spacing: -.035em; margin: 12px 0 8px; font-variant-numeric: tabular-nums; }
+.bib .p { font-size: 0.9375rem; color: var(--ink-2); }
+.bib .w { margin-top: 14px; font-size: 0.875rem; color: var(--ink-3); }
+
+.chart { width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--ink-2); font-size: 12px; font-family: var(--body); }
+svg .gridl { stroke: var(--grid); stroke-width: 1; }
+svg .axisl { stroke: var(--axis); stroke-width: 1; }
+svg .ref { stroke: var(--faint); stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .bar { fill: var(--s1); }
+svg .hit { fill: transparent; }
+svg g.col:hover .bar { filter: brightness(1.14); }
+svg .line { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg .mini-l { font-size: 11.5px; fill: var(--ink-3); }
+svg .mini-v { font-size: 13px; font-weight: 600; fill: var(--ink); font-family: var(--display); }
+details summary { cursor: pointer; }
+details.tv { margin-top: 14px; }
+details.tv summary { color: var(--ink-3); font-size: 0.8438rem; width: fit-content; max-width: 100%; }
+details.tv .scroll { margin-top: 8px; max-height: 340px; overflow: auto; }
+details.fold > summary { font-weight: 600; color: var(--ink-2); width: fit-content; max-width: 100%; }
+details.fold ul { margin: 16px 0 0; padding-left: 20px; color: var(--ink-2); max-width: 70ch; display: grid; gap: 8px; font-size: 0.9688rem; }
+
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.9688rem; }
+th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th { color: var(--ink-3); font-weight: 500; font-size: 0.8438rem; }
+td.num, th.num { text-align: right; }
+td.name { white-space: normal; min-width: 150px; }
+tr:last-child td { border-bottom: 0; }
+td a { text-decoration-color: transparent; font-weight: 500; }
+td a:hover { text-decoration-color: var(--accent); }
+th button { all: unset; cursor: pointer; color: inherit; font: inherit; }
+th button:hover, th[aria-sort] button { color: var(--ink); }
+th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.scroll { overflow-x: auto; }
+@media (max-width: 640px) { th, td { padding: 9px 6px; } table { font-size: 0.9062rem; } .opt { display: none; } td.name { min-width: 0; } }
+.res-win { color: var(--win); font-weight: 600; } .res-loss { color: var(--loss); font-weight: 600; } .res-draw { color: var(--draw); font-weight: 600; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.chips:last-of-type { margin-bottom: 22px; }
+.chip { font: 500 0.9375rem/1 var(--body); padding: 10px 16px; border-radius: 999px; border: 0; background: var(--panel); color: var(--ink-2); cursor: pointer; box-shadow: var(--shadow); }
+@media (prefers-color-scheme: dark) { .chip { box-shadow: inset 0 0 0 1px var(--rule); } }
+.chip:hover { color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.rows .rw { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.rows .rw:first-child { border-top: 0; }
+.rows .rw span:first-child { font-weight: 600; }
+.rows .rw span:last-child { color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; font-size: 0.9375rem; }
+.rows a { text-decoration-color: transparent; }
+.rows a:hover { text-decoration-color: var(--accent); }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; flex-wrap: wrap; font-size: 0.9375rem; color: var(--ink-2); }
+.pager .btns { display: flex; gap: 8px; }
+.chip[disabled] { opacity: .45; cursor: default; }
+
+/* one game */
+.story { font: 600 clamp(1.375rem, 2.8vw, 1.875rem)/1.25 var(--display); letter-spacing: -.02em; max-width: 26em; color: var(--ink); }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 26px 20px; }
+.figs > * { min-width: 0; }
+.fig .l { font-size: 0.875rem; color: var(--ink-2); }
+.fig .v { font: 600 clamp(1.5rem, 7vw, 2.125rem)/1.1 var(--display); letter-spacing: -.03em; margin-top: 4px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.fig .v small { font: 500 0.9375rem/1.2 var(--body); letter-spacing: 0; color: var(--ink-2); margin-left: 5px; display: inline-block; }
+.fig .x { color: var(--ink-3); font-size: 0.8438rem; margin-top: 3px; }
+@media (max-width: 560px) { .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; } }
+.gwrap { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .gwrap { grid-template-columns: minmax(0, 1fr); } }
+.boardbox { display: flex; gap: 8px; }
+.evalbar { width: 18px; border-radius: 6px; overflow: hidden; background: #2b2b2b; position: relative; display: flex; flex-direction: column; flex: none; }
+.evalbar.flip { flex-direction: column-reverse; }
+.evalbar .b { background: #2b2b2b; }
+.evalbar .w { background: #f0f0f0; flex: 1; }
+.board { position: relative; flex: 1; min-width: 0; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: 10px; overflow: hidden; user-select: none; container-type: inline-size; }
+.sq { position: relative; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.sq.l { background: var(--sq-l); } .sq.d { background: var(--sq-d); }
+.sq.hl::after { content: ""; position: absolute; inset: 0; background: rgba(255, 210, 40, .42); }
+.pc { position: relative; z-index: 1; font-size: 9.4cqw; line-height: 1; font-family: "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif; }
+.pc.w { color: #fff; text-shadow: 0 0 1px #000, 0 0 1px #000, 0 0 2px #000, 0 1px 1px #000; }
+.pc.b { color: #111; text-shadow: 0 0 1px rgba(255,255,255,.27); }
+.coord { position: absolute; font-size: 0.625rem; font-weight: 600; z-index: 1; line-height: 1; }
+.coord.f { right: 3px; bottom: 2px; } .coord.r { left: 3px; top: 2px; }
+.sq.l .coord { color: #56705a; } .sq.d .coord { color: #f3f2ea; }
+.board svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.controls { display: flex; gap: 8px; margin: 14px 0 0 26px; flex-wrap: wrap; align-items: center; }
+.controls .chip { padding: 10px 14px; min-width: 44px; }
+.controls label { color: var(--ink-2); font-size: 0.875rem; display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; }
+.comment { margin-top: 16px; min-height: 108px; }
+.comment .head { font: 600 1.125rem/1.3 var(--display); }
+.comment .meta { color: var(--ink-3); font-size: 0.875rem; margin-top: 2px; }
+.comment p { color: var(--ink-2); margin-top: 8px; font-size: 1rem; }
+.moves { max-height: 420px; overflow-y: auto; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 1fr); font-variant-numeric: tabular-nums; font-size: 0.9375rem; margin-top: 12px; }
+.moves .no { color: var(--ink-3); padding: 5px 6px; }
+.moves button { all: unset; box-sizing: border-box; min-width: 0; padding: 5px 8px; cursor: pointer; border-radius: 6px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 6px; }
+.moves button:hover { background: var(--panel-2); }
+.moves button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.moves button.cur { background: var(--ink); color: var(--bg); }
+.moves button.cur span { color: var(--bg); }
+.moves button .ev { color: var(--ink-3); font-size: 0.8125rem; }
+.moves button.mine { font-weight: 600; }
+.c-blunder { color: var(--loss); } .c-mistake { color: var(--s3); } .c-inaccuracy { color: var(--s3); } .c-best { color: var(--win); } .c-good { color: var(--ink-3); }
+.moments { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+.moments button { all: unset; cursor: pointer; padding: 7px 8px; border-radius: 6px; display: block; width: 100%; box-sizing: border-box; color: var(--ink-2); font-size: 0.9688rem; }
+.moments button:hover { background: var(--panel-2); }
+.moments button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.moments b { color: var(--ink); font-weight: 600; }
+svg.evalg { cursor: pointer; }
+svg.evalg .bg { fill: #2b2b2b; } svg.evalg .wh { fill: #ecebe6; } svg.evalg .cur { stroke: var(--s2); stroke-width: 2; }
+.pn a { min-width: 0; }
+.pn { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; flex-wrap: wrap; font-weight: 600; font-size: 0.9688rem; }
+.note { color: var(--ink-3); font-size: 0.875rem; max-width: 70ch; margin-top: 18px; }
+.legend { display: flex; gap: 6px 18px; flex-wrap: wrap; font-size: 0.875rem; color: var(--ink-2); margin: 0 0 14px; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+.legend i.k1 { background: var(--s1); } .legend i.k2 { background: var(--s2); } .legend i.k3 { background: var(--s3); }
+
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 10px; padding: 9px 12px; font-size: 0.8438rem; line-height: 1.45; display: none; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: 270px; }
+#tip .tt { opacity: .7; margin-bottom: 2px; }
+#tip .tr { display: flex; justify-content: space-between; gap: 16px; }
+#tip .tr b { font-weight: 600; font-variant-numeric: tabular-nums; }
+#tip .tr span { opacity: .7; }
+footer { margin-top: 110px; padding: 0 0 48px; color: var(--ink-3); font-size: 0.8438rem; }
+footer .wrap { display: flex; gap: 8px 24px; flex-wrap: wrap; justify-content: space-between; }
+.loading, .err { color: var(--ink-2); padding: 90px 0; text-align: center; }
+main { display: block; min-height: 100vh; }
+
+/* motion: everything is readable without it, and none of it runs for people who ask for reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise { from { opacity: .001; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes growx { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  a, .chip, th button, nav a { transition: color .15s, background-color .2s, text-decoration-color .15s, box-shadow .2s; }
+  .felt { animation: fade .6s ease both; }
+  .felt > div > *, .phead > * { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
+  .felt > div > :nth-child(2), .phead > :nth-child(2) { animation-delay: .08s; }
+  .felt > div > :nth-child(3), .phead > :nth-child(3) { animation-delay: .16s; }
+  .felt > div > :nth-child(4), .phead > :nth-child(4) { animation-delay: .24s; }
+  svg.mates .pip { transform-box: fill-box; transform-origin: center; animation: pop .5s cubic-bezier(.3,1.4,.5,1) both; animation-delay: var(--i, 0s); }
+  .rv { opacity: 0; transform: translateY(18px); }
+  .rv.in { opacity: 1; transform: none; transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+  .rv:not(.in) svg .bar, .rv:not(.in) svg .line, .rv:not(.in) .mk { animation-play-state: paused; }
+  .chart:not(.still) svg .bar { transform-box: fill-box; transform-origin: bottom; animation: grow .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--i, 0s); }
+  .trait svg .mk { transform-box: fill-box; transform-origin: left; animation: growx .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--i, 0s); }
+  .trait svg .bar { transform-box: fill-box; transform-origin: bottom; animation: grow .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--i, 0s); }
+  .chart:not(.still) svg .line { stroke-dasharray: 1; animation: draw 1.1s cubic-bezier(.4,0,.2,1) .15s both; }
+  .bib.rv.in, .trait.rv.in { transition: opacity .7s ease, transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
+  .bib.rv.in:hover, .trait.rv.in:hover { transform: translateY(-5px); transition-delay: 0s; }
+  tbody tr { transition: background-color .15s; }
+  tbody tr:hover { background: var(--band-b); }
+  .evalbar .b { transition: height .2s; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="#/"><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="19" rx="5" fill="none" stroke="var(--accent)" stroke-width="3"/><rect x="5.5" y="5.5" width="5.5" height="5.5" fill="var(--accent)"/><rect x="11" y="11" width="5.5" height="5.5" fill="var(--accent)"/></svg>Sreekar plays</a>
+  <nav aria-label="Pages"><a href="#/" id="nav-home">Overview</a><a href="#/player" id="nav-player">You</a><a href="#/patterns" id="nav-patterns">Patterns</a><a href="#/records" id="nav-records">Records</a><a href="#/games" id="nav-games">Games</a></nav>
+</div></header>
+<main id="app"><p class="loading">Loading…</p></main>
+<footer><div class="wrap"><span>From Sreekar's own games on chess.com, each move checked by Stockfish.</span><span id="upd"></span></div></footer>
+<div id="tip" role="status"></div>
+<script>
+"use strict";
+// The site is never shown inside another site's frame (a meta policy cannot forbid framing, so the page does).
+if (self !== top) { document.documentElement.hidden = true; throw new Error("This page does not load inside a frame."); }
+// ---------------------------------------------------------------- small helpers
+const SVGNS = "http://www.w3.org/2000/svg";
+function setAttrs(e, attrs) {
+  for (const k in attrs || {}) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "text") e.textContent = v;
+    else if (k === "style") e.style.cssText = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+}
+function addKids(e, kids) {
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+}
+const h = (tag, attrs, ...kids) => { const e = document.createElement(tag); setAttrs(e, attrs); return addKids(e, kids); };
+const sv = (tag, attrs, ...kids) => { const e = document.createElementNS(SVGNS, tag); setAttrs(e, attrs); return addKids(e, kids); };
+const el = (cls, ...kids) => h("div", { class: cls }, kids);
+const pad = n => String(n).padStart(2, "0");
+const int = n => Math.round(n).toLocaleString("en-GB");
+const one = n => Number(n).toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const pct = n => one(n) + "%";
+const plural = (n, w, many) => `${int(n)} ${n === 1 ? w : many || w + "s"}`;
+const words = n => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][n] || String(n);
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const own = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WDAY = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+// every date on the site is India time, whatever the reader's own clock says
+const DF = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+const DFL = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const DFM = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", month: "short", year: "numeric" });
+const dshort = t => DF.format(new Date(t * 1000));
+const dlong = t => DFL.format(new Date(t * 1000));
+const dmonth = t => DFM.format(new Date(t * 1000));
+const ym = m => `${MON[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`;            // "2023-09" -> "Sep 2023"
+const SPEED = { bullet: "Bullet", blitz: "Blitz", rapid: "Rapid", daily: "Daily" };
+const SPEEDK = { bullet: "var(--s2)", blitz: "var(--s3)", rapid: "var(--s1)", daily: "var(--faint)" };
+const ENDS = { checkmated: "checkmate", resigned: "resignation", timeout: "time", abandoned: "abandonment", agreed: "agreement", repetition: "repetition", stalemate: "stalemate",
+  insufficient: "insufficient material", "50move": "the 50-move rule", timevsinsufficient: "time against bare material" };
+const OUT = { win: "Won", loss: "Lost", draw: "Drawn" };
+function how(g) {                      // "by checkmate", "on time" ...
+  const code = g.outcome === "win" ? g.oppResult : g.result, w = own(ENDS, code) ? ENDS[code] : "";
+  return !w ? "" : code === "timeout" ? "on time" : "by " + w;
+}
+const moves = g => Math.ceil(g.n / 2);
+const gameLink = (g, text) => h("a", { href: "#/game/" + g.id, text });
+
+// ---------------------------------------------------------------- motion
+const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let busy = 0;
+function countUp(node, value, fmt) {
+  // the figure runs up to its value once; the page is marked busy meanwhile so tests read the final text
+  if (CALM || !value) { node.textContent = fmt(value); return node; }
+  if (node instanceof HTMLElement) { node.style.minWidth = fmt(value).length * 0.62 + "em"; node.style.fontVariantNumeric = "tabular-nums"; }
+  const t0 = performance.now(), ms = 1100;
+  busy++; document.body.dataset.busy = "1";
+  node.textContent = fmt(0);
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    node.textContent = fmt(k < 1 ? value * e : value);
+    if (k < 1 && node.isConnected) requestAnimationFrame(step);
+    else { node.textContent = fmt(value); if (--busy === 0) delete document.body.dataset.busy; }
+  };
+  requestAnimationFrame(step);
+  return node;
+}
+let revealer = null;
+function reveal(root) {
+  // sections fade up as they are scrolled to; without the observer, or with reduced motion, nothing is ever hidden
+  if (revealer) revealer.disconnect();
+  if (CALM || !("IntersectionObserver" in window)) return;
+  revealer = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); revealer.unobserve(e.target); } }, { threshold: 0.04 });
+  const seen = new Map();
+  for (const e of root.querySelectorAll(".sechead, .panel, .bib, .chapter, .say, .figs, .chips, .more, .pn, .note, details.fold, section > .wrap > .chart")) {
+    if (e.closest(".rv") || e.closest(".gwrap")) continue;        // a panel inside a revealed block comes with it; the board is never hidden
+    const i = seen.get(e.parentNode) || 0; seen.set(e.parentNode, i + 1);
+    e.classList.add("rv"); e.style.setProperty("--d", Math.min(i, 5) * 0.07 + "s");
+    revealer.observe(e);
+  }
+}
+
+// ---------------------------------------------------------------- tooltip
+const tipEl = document.getElementById("tip");
+function tipShow(x, y, title, rows) {
+  tipEl.replaceChildren(h("div", { class: "tt", text: title }), ...rows.map(([label, value]) => h("div", { class: "tr" }, h("span", { text: label }), h("b", { text: value }))));
+  tipEl.style.display = "block";
+  const w = tipEl.offsetWidth, ht = tipEl.offsetHeight;
+  tipEl.style.left = Math.max(6, Math.min(x + 14, innerWidth - w - 6)) + "px";
+  tipEl.style.top = (y - ht - 12 < 6 ? y + 16 : y - ht - 12) + "px";
+}
+const tipHide = () => { tipEl.style.display = "none"; };
+document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") tipHide(); }, true);
+addEventListener("scroll", tipHide, { passive: true });
+function tipOn(node, title, rows) {
+  const get = () => typeof title === "function" ? title() : [title, rows];
+  node.addEventListener("pointermove", e => { const [t, r] = get(e); tipShow(e.clientX, e.clientY, t, r); });
+  node.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") tipHide(); });
+  // a finger does not hover: a tap on a mark shows its figures, a tap anywhere else or a scroll puts them away
+  node.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") { const [t, r] = get(e); tipShow(e.clientX, e.clientY, t, r); } });
+  if (node.tagName.toLowerCase() !== "a") return;
+  node.addEventListener("focus", () => { const b = node.getBoundingClientRect(), [t, r] = get(); tipShow(b.left + b.width / 2, b.top, t, r); });
+  node.addEventListener("blur", tipHide);
+}
+
+// ---------------------------------------------------------------- chart plumbing
+let observers = [];
+function chart(draw, height) {
+  // a chart redraws at its container's real width, so text never scales with the picture;
+  // it is given its height at once, so nothing below it moves when the drawing arrives
+  const box = h("div", { class: "chart", style: `min-height:${height}px` });
+  let last = 0;
+  const ro = new ResizeObserver(() => requestAnimationFrame(() => { const w = Math.floor(box.clientWidth); if (w && w !== last) { if (last) box.classList.add("still"); last = w; box.replaceChildren(draw(w)); } }));
+  ro.observe(box); observers.push(ro);
+  return box;
+}
+function tbl(head, rows, numFrom = 1, numTo = 99, label = "Table") {          // columns numFrom to numTo - 1 hold numbers and are set right
+  const cls = i => i >= numFrom && i < numTo ? "num" : null;
+  return h("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": label }, h("table", null,
+    h("thead", null, h("tr", null, head.map((t, i) => h("th", { class: cls(i) }, t[0] === "~" ? h("span", { class: "vh", text: t.slice(1) }) : t)))),
+    h("tbody", null, rows.map(r => h("tr", null, r.map((c, i) => h("td", { class: cls(i) }, c)))))));
+}
+const tableView = (head, rows, numFrom = 1) => h("details", { class: "tv" }, h("summary", { text: "View as table" }), tbl(head, rows, numFrom, 99, "Table of the chart's figures"));
+function spaced(labels, gap = 10) {
+  // labels = [{x, text, anchor}] in drawing order; returns those that do not touch the one kept before them
+  const out = []; let edge = -1e9;
+  for (const l of labels) {
+    const w = String(l.text).length * 7, left = l.anchor === "start" ? l.x : l.anchor === "end" ? l.x - w : l.x - w / 2;
+    if (left >= edge + gap) { out.push(l); edge = left + w; }
+  }
+  return out;
+}
+function niceTicks(max, target = 4) {
+  if (max <= 0) return [0, 1];
+  const raw = max / target, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  const out = [];
+  for (let v = 0; v < max + step * 0.999; v += step) out.push(Math.round(v * 1000) / 1000);
+  return out;
+}
+function barPath(x, y, w, ht) {            // square at the baseline, rounded at the data end
+  const r = Math.min(4, w / 2, ht);
+  return `M${x},${y + ht}V${y + r}a${r},${r} 0 0 1 ${r},${-r}h${w - 2 * r}a${r},${r} 0 0 1 ${r},${r}V${y + ht}Z`;
+}
+// columns: rows = [{v, xl, tip:[title, rows]}]; one series, one colour
+function columns(w, rows, o = {}) {
+  const H = o.h || 226, m = { l: 40, r: 6, t: 24, b: 24 }, pw = w - m.l - m.r, ph = H - m.t - m.b;
+  const ticks = niceTicks(Math.max(...rows.map(r => r.v), o.min || 0)), top = ticks[ticks.length - 1];
+  const band = pw / rows.length, bw = Math.max(1.5, Math.min(26, band - (band > 6 ? 2 : 0.6)));
+  const svg = sv("svg", { viewBox: `0 0 ${w} ${H}`, role: "img", "aria-label": o.label || "Chart" });
+  for (const t of ticks) {
+    const y = m.t + ph - t / top * ph;
+    svg.append(sv("line", { class: t ? "gridl" : "axisl", x1: m.l, x2: w - m.r, y1: y, y2: y }), sv("text", { x: m.l - 6, y: y + 4, "text-anchor": "end", text: t >= 1000 ? int(t) : t }));
+  }
+  if (o.unit) svg.append(sv("text", { x: m.l - 6, y: 8, "text-anchor": "end", text: o.unit }));
+  rows.forEach((r, i) => {
+    const x0 = m.l + i * band, ht = r.v / top * ph, g = sv("g", { class: "col" });
+    if (r.v > 0) g.append(sv("path", { class: "bar", style: `--i:${(i / rows.length * 0.6).toFixed(3)}s` + (r.color ? `;fill:${r.color}` : ""), d: barPath(x0 + (band - bw) / 2, m.t + ph - Math.max(ht, 1.5), bw, Math.max(ht, 1.5)) }));
+    g.append(sv("rect", { class: "hit", x: x0, y: m.t, width: band, height: ph + 2 }));
+    if (r.tip) tipOn(g, r.tip[0], r.tip[1]);
+    svg.append(g);
+  });
+  for (const l of spaced(rows.map((r, i) => ({ x: m.l + i * band + band / 2, text: r.xl })).filter(l => l.text), 6)) svg.append(sv("text", { x: l.x, y: H - 6, "text-anchor": "middle", text: l.text }));
+  return svg;
+}
+
+// ---------------------------------------------------------------- data
+let S = null, GAMES = null, BYID = null, RATINGS = null;
+const cache = {};
+function getJSON(path) {
+  if (!cache[path]) cache[path] = fetch(path, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(path + ": " + r.status); return r.json(); });
+  return cache[path];
+}
+function decodeGames(d) {            // data/games.json keeps one array per column; repeated text is stored once in a table
+  const keys = Object.keys(d.cols), tab = new Set(d.tables), out = new Array(d.n);
+  for (let i = 0; i < d.n; i++) {
+    const g = {};
+    for (const k of keys) {
+      const c = d.cols[k];
+      if (k === "my") { const m = c[i]; g.my = { best: m[0], good: m[1], inaccuracy: m[2], mistake: m[3], blunder: m[4] }; }
+      else g[k] = tab.has(k) ? c[0][c[1][i]] : c[i];
+    }
+    out[i] = g;
+  }
+  return out;
+}
+async function needGames() {
+  if (GAMES) return;
+  const rows = decodeGames(await getJSON("data/games.json")).sort((a, b) => (a.end || 0) - (b.end || 0));
+  BYID = Object.create(null);
+  for (const g of rows) BYID[g.id] = g;
+  GAMES = rows;
+}
+async function needRatings() { if (!RATINGS) RATINGS = await getJSON("data/ratings.json"); }
+
+// ---------------------------------------------------------------- shared pieces
+function sec(eyebrow, title, sub, ...body) {
+  return h("section", { class: "sec" }, h("div", { class: "wrap" },
+    h("div", { class: "sechead" }, h("div", { class: "eyebrow", text: eyebrow }), h("h2", { text: title }), sub ? h("p", { class: "sub", text: sub }) : null),
+    body));
+}
+function card(title, sub, ...body) { return h("div", { class: "panel" }, h("h3", { class: sub ? null : "solo", text: title }), sub ? h("p", { class: "sub", text: sub }) : null, body); }
+const freshRead = () => S.read && !S.read.stale ? S.read : null;
+const firstYear = () => new Date(S.fun.first * 1000).getUTCFullYear(), lastYear = () => +S.generated.slice(0, 4);
+
+// where the enemy king stood in every checkmate he delivered, seen from his own side of the board
+function matesBoard() {
+  const M = S.mates, top = Math.max(1, ...M), total = M.reduce((a, b) => a + b, 0), C = 44, W = 8 * C + 24, H = 8 * C + 22;
+  const svg = sv("svg", { class: "mates", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `A chessboard marking where the enemy king stood in each of your ${int(total)} checkmates. Most were on the far rank.` });
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const n = M[r * 8 + c], x = 20 + c * C, y = r * C, g = sv("g", null, sv("rect", { class: (r + c) % 2 ? "cell d" : "cell", x, y, width: C, height: C }));
+    if (n) g.append(sv("circle", { class: "pip", style: `--i:${(0.3 + (r * 8 + c) * 0.012).toFixed(3)}s`, cx: x + C / 2, cy: y + C / 2, r: Math.max(2.2, Math.sqrt(n / top) * (C / 2 - 4)), opacity: (0.55 + 0.45 * n / top).toFixed(2) }));
+    tipOn(g, r === 0 ? "On their back rank" : r === 7 ? "On your own back rank" : `${r} ${r === 1 ? "row" : "rows"} from their back rank`, [[n === 1 ? "checkmate" : "checkmates", int(n)]]);
+    svg.append(g);
+  }
+  svg.append(sv("rect", { class: "frame", x: 20, y: 0, width: 8 * C, height: 8 * C, rx: 3 }),
+    sv("text", { x: 20 + 4 * C, y: H - 6, "text-anchor": "middle", text: "your side" }), sv("text", { x: 12, y: 4 * C, "text-anchor": "middle", transform: `rotate(-90 12 ${4 * C})`, text: "their side ↑" }));
+  return svg;
+}
+
+// ---------------------------------------------------------------- small pictures for the habits
+const MW = 300, MH = 78;
+const mini = label => sv("svg", { viewBox: `0 0 ${MW} ${MH}`, role: "img", "aria-label": label });
+function miniPair(t) {
+  const names = t.names || ["You", "Opponents"], svg = mini(`${t.label}: ${names[0]} ${t.me}${t.unit}, ${names[1]} ${t.opp}${t.unit}`), top = Math.max(t.me, t.opp), x0 = 96, full = MW - x0 - 58;
+  [[names[0], t.me, "var(--s1)", 20], [names[1], t.opp, "var(--faint)", 52]].forEach(([name, v, color, y], i) => {
+    svg.append(sv("text", { class: "mini-l", x: 0, y: y + 4, text: name }), sv("rect", { x: x0, y: y - 6, width: full, height: 12, rx: 6, fill: "var(--panel-2)" }),
+      sv("rect", { class: "mk", style: `--i:${(0.2 + i * 0.15).toFixed(2)}s`, x: x0, y: y - 6, width: Math.max(6, v / top * full), height: 12, rx: 6, fill: color }),
+      sv("text", { class: "mini-v", x: MW, y: y + 5, "text-anchor": "end", text: one(v) + t.unit }));
+  });
+  return svg;
+}
+function miniHours(t) {
+  const svg = mini(t.label), top = Math.max(...t.hours), bw = MW / 24;
+  for (let hr = 0; hr < 24; hr++) {
+    const n = t.hours[hr], ht = n ? Math.max(3, n / top * 52) : 2, night = hr >= 22 || hr <= 2;
+    svg.append(sv("rect", { class: n ? "bar" : null, style: `--i:${(0.2 + hr * 0.025).toFixed(3)}s;fill:${night ? "var(--s1)" : "var(--faint)"}`, x: hr * bw + 2, y: 58 - ht, width: bw - 4, height: ht, rx: 1.5 }));
+  }
+  for (const [hr, l] of [[0, "0:00"], [6, "6:00"], [12, "12:00"], [18, "18:00"]]) svg.append(sv("text", { class: "mini-l", x: hr * bw + 2, y: 74, text: l }));
+  return svg;
+}
+function miniSplit(t) {
+  const total = t.parts.reduce((a, p) => a + p[1], 0), colors = ["var(--s1)", "var(--faint)", "var(--panel-2)"], svg = mini(`${t.label}: ` + t.parts.map(p => `${p[0]} ${int(p[1])}`).join(", "));
+  let x = 0;
+  t.parts.forEach(([name, n], i) => {
+    const w = n / total * MW;
+    svg.append(sv("rect", { class: "mk", style: `--i:${(0.2 + i * 0.12).toFixed(2)}s`, x: x + (i ? 1.5 : 0), y: 16, width: Math.max(1.5, w - (i ? 1.5 : 0)), height: 16, rx: 3, fill: colors[Math.min(i, 2)] }));
+    x += w;
+  });
+  svg.append(sv("text", { class: "mini-l", x: 0, y: 54, text: t.parts.map(p => `${p[0]} ${int(p[1])}`).join("  ·  ") }));
+  return svg;
+}
+const MINI = { pair: miniPair, hours: miniHours, split: miniSplit };
+function traitCard(t) {
+  return h("article", { class: "panel trait" }, h("h3", { text: t.title }), h("p", { text: t.text }),
+    own(MINI, t.kind) ? MINI[t.kind](t) : t.kind === "count" ? h("div", { class: "count" }, String(t.n), h("small", { text: t.label })) : h("div"));
+}
+
+// ---------------------------------------------------------------- overview
+function monthTip(m) { return [ym(m.m), m.n ? [["Games", int(m.n)], ["Won", int(m.w)], ["Lost", int(m.l)], ["Drawn", int(m.d)]] : [["No games", ""]]]; }
+function yearsChart(chs) {
+  const M = S.months, top = Math.max(...M.map(m => m.n));
+  return chart(w => {
+    const H = 190, m = { t: 30, b: 24 }, ph = H - m.t - m.b, band = w / M.length, at = k => M.findIndex(x => x.m === k);
+    const svg = sv("svg", { viewBox: `0 0 ${w} ${H}`, role: "img", "aria-label": "Games played in each month since the first one, by chapter" });
+    chs.forEach((c, i) => {
+      const a = Math.max(0, at(c.from)), b = c.to ? at(c.to) : M.length - 1, x1 = a * band, x2 = (b + 1) * band;
+      svg.append(sv("rect", { x: x1, y: m.t - 6, width: Math.max(1, x2 - x1 - 2), height: ph + 6, fill: i % 2 ? "var(--band-b)" : "var(--band-a)" }),
+        sv("text", { x: x1 + 2, y: 14, style: "font-family:var(--display);font-size:13px;font-weight:600;fill:var(--accent-ink)", text: String(i + 1) }));
+      if (x2 - x1 > c.title.length * 6.6 + 24) svg.append(sv("text", { class: "mini-l", x: x1 + 14, y: 14, text: c.title }));
+    });
+    svg.append(sv("line", { class: "axisl", x1: 0, x2: w, y1: m.t + ph, y2: m.t + ph }));
+    M.forEach((mo, i) => {
+      const ht = mo.n ? Math.max(2, mo.n / top * ph) : 0, g = sv("g", { class: "col" });
+      if (ht) g.append(sv("rect", { class: "bar", style: `--i:${(i / M.length * 1.1).toFixed(3)}s`, x: i * band + Math.max(0.5, band * 0.18), y: m.t + ph - ht, width: Math.max(1.5, band * 0.64), height: ht, rx: Math.min(2, band * 0.3) }));
+      g.append(sv("rect", { class: "hit", x: i * band, y: m.t, width: band, height: ph }));
+      tipOn(g, ...monthTip(mo));
+      svg.append(g);
+    });
+    for (const l of spaced(M.map((mo, i) => mo.m.endsWith("-01") || i === 0 ? { x: i * band + 2, anchor: "start", text: mo.m.slice(0, 4) } : null).filter(Boolean))) svg.append(sv("text", { x: l.x, y: H - 6, text: l.text }));
+    return svg;
+  }, 190);
+}
+function nowBlock() {
+  const n = S.now, last = n.last, d = new Date(), ago = Math.max(0, Math.floor((d.getTime() / 1000 - last.end) / 86400));
+  const say = n.n === 0 ? "Away from the board." : n.n >= 150 ? "A busy month." : n.n >= 20 ? "Playing steadily." : "A quiet month.";
+  const when = ago === 0 ? "today" : ago === 1 ? "yesterday" : `${int(ago)} days ago`, score = n.n ? (n.w + n.d / 2) / n.n * 100 : null;
+  return h("section", { class: "sec" }, h("div", { class: "wrap" }, h("div", { class: "panel now" },
+    h("div", null, h("div", { class: "eyebrow", text: "Right now" }), h("h2", { text: say }),
+      h("p", { text: `${int(n.w)} won, ${int(n.l)} lost and ${int(n.d)} drawn in the 30 days up to your last game.` + (n.main ? ` Mostly ${n.main}.` : "") })),
+    el("trio", h("div", null, h("b", { text: int(n.n) }), n.n === 1 ? "game in 30 days" : "games in 30 days"),
+      h("div", null, h("b", { text: score == null ? "–" : int(score) + "%" }), "of the points"),
+      h("div", null, h("b", null, h("a", { href: "#/game/" + last.id, text: OUT[last.outcome] })), `${last.tc}, ${when}`)))));
+}
+function bib(p) {
+  return h("div", { class: "bib" }, h("div", { class: "d", text: SPEED[p.tc] }), h("div", { class: "t", text: int(p.best) }), h("div", { class: "p", text: `peak, ${dmonth(p.date)}` }), h("div", { class: "w", text: `${int(p.n)} games` }));
+}
+function pageHome() {
+  const t = S.total, read = freshRead(), lead = (S.traits || [])[0], mates = S.mates.reduce((a, b) => a + b, 0);
+  const fact = (l, n) => h("div", null, countUp(h("b"), n, int), l);
+  return h("div", null,
+    h("div", { class: "wrap" }, h("div", { class: "felt" },
+      h("div", null, h("div", { class: "eyebrow", text: `Sreekar on chess.com, since ${MONTH[new Date(S.fun.first * 1000).getUTCMonth()]} ${firstYear()}` }),
+        h("h1", { text: read ? read.headline : lead ? lead.title + "." : "Every game, in one place." }), h("p", { class: "lede", text: read ? read.lede : lead ? lead.text : `${plural(t.n, "game")} so far.` }),
+        el("facts", fact("games", t.n), fact("checkmates", mates), fact("hours at the board", S.fun.hours))),
+      h("div", { class: "art" }, matesBoard(), h("div", { class: "cap", text: "Where their king stood when you mated it." })))),
+    sec("How you play", "Three things your games give away", null,
+      el("grid g3", (S.traits || []).slice(0, 3).map(traitCard)), h("a", { class: "more", href: "#/player", text: "Meet the player →" })),
+    read && read.chapters ? sec(`${firstYear()} to ${lastYear()}`, `${cap(words(read.chapters.length))} chapters at the board`, null,
+      yearsChart(read.chapters),
+      el("chapters", read.chapters.map((c, i) => h("div", { class: "chapter" }, h("div", { class: "n", text: String(i + 1).padStart(2, "0") }), h("h3", { text: c.title }),
+        h("div", { class: "when", text: `${c.from === c.last ? ym(c.from) : ym(c.from) + " to " + ym(c.last)} · ${plural(c.n, "game")}` }), h("p", { text: c.text }))))) :
+      sec(`${firstYear()} to ${lastYear()}`, "Every month, in order", null, yearsChart([])),
+    nowBlock(),
+    sec("Peak ratings", "Your highest, pinned up", null, el("bibs", S.records.peaks.map(bib)), h("a", { class: "more", href: "#/records", text: "All records →" })));
+}
+
+// ---------------------------------------------------------------- the player
+function pagePlayer() {
+  const read = S.read, fresh = freshRead();
+  return h("div", null,
+    h("div", { class: "wrap phead" }, h("div", { class: "eyebrow", text: "The player" }), h("h1", { text: fresh ? fresh.headline : "What your games give away" }),
+      h("p", { class: "lede", text: fresh ? fresh.lede : read ? `A portrait from ${dshort(Date.parse(read.written) / 1000)}, after ${int(read.games)} games.` : "Habits read from the games." })),
+    read ? h("section", { class: "sec tight" }, h("div", { class: "wrap" },
+      el("says", read.paragraphs.map((p, i) => el("say", el("i", String(i + 1).padStart(2, "0")), h("h2", { text: p.h }), h("p", { text: p.t })))),
+      h("p", { class: "note", text: fresh ? `Written on ${dshort(Date.parse(read.written) / 1000)} from ${int(read.games)} games. Every figure is checked against the games.`
+        : `Written on ${dshort(Date.parse(read.written) / 1000)} from ${int(read.games)} games. You have played since, so some of this has moved on; the habits below are always current.` }))) : null,
+    sec("Habits", "The evidence", null, el("grid g3", (S.traits || []).map(traitCard))),
+    h("section", { class: "sec tight" }, h("div", { class: "wrap" }, h("details", { class: "fold" }, h("summary", { text: "What these games cannot tell" }), h("ul", null,
+      h("li", { text: "How good a move really was. Each move was checked by Stockfish for a fraction of a second; a longer look would change the verdict on some of them." }),
+      h("li", { text: "Why you played it. The engine sees the move, not the idea behind it." }),
+      h("li", { text: `Chess away from the screen. These are online games only, and ${int(S.byTc.bullet ? S.byTc.bullet.n : 0)} of the ${int(S.total.n)} lasted a minute a side, where the clock decides as much as the position.` }),
+      h("li", { text: "How strong your opponents were on the day. They are whoever chess.com paired you with, usually close to your own rating." }),
+      h("li", { text: "Accuracy is a score from 0 to 100 for how close your moves came to the engine's choices. A winning position means the engine put you five pawns or more ahead." }),
+      h("li", { text: "Times are India time. A sitting is a run of games less than 30 minutes apart." }))))));
+}
+
+// ---------------------------------------------------------------- patterns
+function monthsCard() {
+  const M = S.months, active = M.filter(m => m.n).length;
+  const rows = M.map((m, i) => ({ v: m.n, xl: m.m.endsWith("-01") || i === 0 ? m.m.slice(0, 4) : null, tip: monthTip(m) }));
+  return card(active * 2 <= M.length ? "Bursts and silences" : "Month by month", `Games per month. You played in ${active} of ${M.length} months.`,
+    chart(w => columns(w, rows, { unit: "games", label: "Games per month" }), 226),
+    tableView(["Month", "Games", "Won", "Lost", "Drawn"], M.filter(m => m.n).reverse().map(m => [ym(m.m), int(m.n), int(m.w), int(m.l), int(m.d)])));
+}
+function whenCards() {
+  const score = d => d.n ? [["Games", int(d.n)], ["Score", pct(d.score)]] : [["No games", ""]];
+  const hours = S.byHour.map((d, i) => ({ v: d.n, xl: i % 3 === 0 ? pad(i) + ":00" : null, tip: [`Ended between ${pad(i)}:00 and ${pad(i)}:59`, score(d)] }));
+  const wd = S.byWeekday.map((d, i) => ({ v: d.n, xl: d.k, tip: [WDAY[i], score(d)] })), top = S.byWeekday.reduce((a, d, i) => d.n > S.byWeekday[a].n ? i : a, 0);
+  const night = (S.traits || []).find(t => t.key === "night");
+  return [card(night ? night.title : "Time of day", "Games by the hour they ended, India time.", chart(w => columns(w, hours, { unit: "games", label: "Games by hour of the day" }), 226),
+      tableView(["Hour", "Games", "Score"], S.byHour.map((d, i) => [pad(i) + ":00", int(d.n), d.n ? pct(d.score) : "–"]))),
+    card(`${WDAY[top]} is your day`, "Games by day of the week.", chart(w => columns(w, wd, { unit: "games", label: "Games by day of the week" }), 226),
+      tableView(["Day", "Games", "Score"], S.byWeekday.map((d, i) => [WDAY[i], int(d.n), d.n ? pct(d.score) : "–"])))];
+}
+function ratingCard(p) {
+  // one step per game, so the long silences between spells do not draw as slow slides
+  const all = RATINGS[p.tc] || [], N = all.length, step = Math.max(1, Math.ceil(N / 260)), peakI = all.reduce((a, r, i) => r[1] > all[a][1] ? i : a, 0);
+  const pts = all.map((r, i) => [i, r[1], r[0]]).filter(r => r[0] % step === 0 || r[0] === N - 1 || r[0] === peakI);
+  const draw = w => {
+    const H = 210, m = { l: 40, r: 10, t: 22, b: 24 }, pw = w - m.l - m.r, ph = H - m.t - m.b;
+    const lo = Math.floor((Math.min(...pts.map(r => r[1])) - 20) / 100) * 100, hi = Math.ceil((Math.max(...pts.map(r => r[1])) + 20) / 100) * 100;
+    const x = i => m.l + (N > 1 ? i / (N - 1) : 0.5) * pw, y = v => m.t + (hi - v) / (hi - lo) * ph;
+    const svg = sv("svg", { viewBox: `0 0 ${w} ${H}`, role: "img", "aria-label": `${SPEED[p.tc]} rating after every game: peak ${p.best}, now ${p.now}` });
+    const stepY = (hi - lo) / 100 > 6 ? 200 : 100;
+    for (let v = lo; v <= hi; v += stepY) svg.append(sv("line", { class: v === lo ? "axisl" : "gridl", x1: m.l, x2: w - m.r, y1: y(v), y2: y(v) }), sv("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end", text: int(v) }));
+    svg.append(sv("path", { class: "line", pathLength: 1, style: `stroke:${SPEEDK[p.tc]}`, d: pts.map((r, i) => `${i ? "L" : "M"}${x(r[0]).toFixed(1)},${y(r[1]).toFixed(1)}`).join("") }));
+    const pk = all[peakI];
+    svg.append(sv("circle", { cx: x(peakI), cy: y(pk[1]), r: 4.5, fill: SPEEDK[p.tc], stroke: "var(--panel)", "stroke-width": 2 }),
+      sv("text", { x: Math.min(Math.max(x(peakI), m.l + 30), w - 34), y: y(pk[1]) - 9, "text-anchor": "middle", text: `peak ${int(pk[1])}` }));
+    const years = []; let seen = 0;
+    all.forEach((r, i) => { const yr = new Date(r[0] * 1000).getUTCFullYear(); if (yr !== seen) { seen = yr; years.push({ x: x(i), anchor: "start", text: String(yr) }); } });
+    for (const l of spaced(years, 12)) svg.append(sv("text", { x: l.x, y: H - 6, text: l.text }));
+    const hit = sv("rect", { class: "hit", x: m.l, y: m.t, width: pw, height: ph });
+    tipOn(hit, e => { const b = svg.getBoundingClientRect(), ix = (((e ? e.clientX : b.left) - b.left) / b.width * w - m.l) / pw * (N - 1);
+      const r = pts.reduce((a, q) => Math.abs(q[0] - ix) < Math.abs(a[0] - ix) ? q : a, pts[0]); return [dshort(r[2]), [["Rating", int(r[1])], ["Game", int(r[0] + 1)]]]; });
+    svg.append(hit);
+    return svg;
+  };
+  return card(SPEED[p.tc], `Peak ${int(p.best)} in ${dmonth(p.date)}. Now ${int(p.now)}. One step per game.`, chart(draw, 210));
+}
+function errorCards() {
+  const P = S.phase, C = S.clock, name = { opening: "Opening", middlegame: "Middlegame", endgame: "Endgame" }, worst = P.reduce((a, b) => b.blunderPer100 > a.blunderPer100 ? b : a, P[0]);
+  const rows = l => d => ({ v: d.blunderPer100, xl: l(d), tip: [l(d), [["Blunders per 100 moves", one(d.blunderPer100)], ["Moves", int(d.moves)]]] });
+  const cl = d => d.k + " left";
+  return [card(`Most blunders come in the ${worst.k}`, "Blunders per 100 of your moves, by stage of the game.", chart(w => columns(w, P.map(rows(d => name[d.k] || d.k)), { label: "Blunders per 100 moves by stage of the game" }), 226),
+      tableView(["Stage", "Blunders per 100 moves", "Moves"], P.map(d => [name[d.k] || d.k, one(d.blunderPer100), int(d.moves)]))),
+    card(C.length && C[C.length - 1].blunderPer100 > C[0].blunderPer100 ? "Less clock, more blunders" : "The clock makes little difference", "Blunders per 100 of your moves, by how much of your clock was left.",
+      chart(w => columns(w, C.map(rows(cl)), { label: "Blunders per 100 moves by clock left" }), 226),
+      tableView(["Clock left", "Blunders per 100 moves", "Moves"], C.map(d => [d.k, one(d.blunderPer100), int(d.moves)])))];
+}
+function openingCard(title, rows, color) {
+  return card(title, null, tbl(["Opening", "Games", "Score"], rows.slice(0, 8).map(r => [h("a", { href: `#/games?family=${encodeURIComponent(r.name)}&color=${color}`, text: r.name }), int(r.n), pct(r.score)]), 1, 99, title));
+}
+function pagePatterns() {
+  return h("div", null,
+    h("div", { class: "wrap phead" }, h("div", { class: "eyebrow", text: "Patterns" }), h("h1", { text: "When, how high, how clean" }), h("p", { class: "lede", text: "Your playing in pictures. Hover or tap any of them." })),
+    sec("Rhythm", "When you play", null, el("stack", monthsCard(), el("grid g2", whenCards()))),
+    sec("Ratings", "Where the numbers went", null, el("grid g3", S.records.peaks.map(ratingCard))),
+    sec("Mistakes", "Where the blunders come", null, el("grid g2", errorCards())),
+    sec("Openings", "What you play", "Your eight most played as each colour. Pick one to see its games.", el("grid g2", openingCard("As White", S.famWhite, "white"), openingCard("As Black", S.famBlack, "black"))));
+}
+
+// ---------------------------------------------------------------- records
+function pageRecords() {
+  const R = S.records, top = (title, rows) => h("div", { class: "panel" }, h("h3", { class: "solo", text: title }), el("rows", rows.map(([a, b]) => el("rw", h("span", null, a), h("span", null, b)))));
+  const G = ids => ids.map(id => BYID[id]).filter(Boolean);
+  const spanOf = s => dshort(s.from) === dshort(s.to) ? dshort(s.from) : `${dshort(s.from).replace(/ \d{4}$/, "")} to ${dshort(s.to)}`;
+  return h("div", null,
+    h("div", { class: "wrap phead" }, h("div", { class: "eyebrow", text: "Records" }), h("h1", { text: "Highest and best" }), h("p", { class: "lede", text: "Your peak ratings, and the games worth a second look." })),
+    h("section", { class: "sec tight" }, h("div", { class: "wrap" }, el("bibs", R.peaks.map(bib)))),
+    sec("The games", "Wins to remember", null, el("grid g3",
+      top("Strongest opponents beaten", G(R.bestWins).map(g => [gameLink(g, `Rated ${int(g.oppRating)}`), dshort(g.end)])),
+      top("Cleanest wins", G(R.cleanest).map(g => [gameLink(g, `${pct(g.myAcc)} accuracy`), dshort(g.end)])),
+      top("Quickest checkmates", G(R.quickMates).map(g => [gameLink(g, `Mate in ${plural(moves(g), "move")}`), dshort(g.end)])))),
+    sec("Stamina", "Long runs and long games", null, el("grid g2",
+      top("Winning streaks", R.streaks.map(s => [BYID[s.first] ? gameLink(BYID[s.first], `${int(s.n)} wins in a row`) : `${int(s.n)} wins in a row`, spanOf(s)])),
+      top("Longest games", G(R.longest).map(g => [gameLink(g, `${plural(moves(g), "move")}, ${OUT[g.outcome].toLowerCase()}`), dshort(g.end)])))));
+}
+
+// ---------------------------------------------------------------- all games
+const PER = 50, SORTS = { date: g => g.end || 0, acc: g => g.myAcc, moves: g => g.n, opp: g => g.oppRating };
+function pageGames(q) {
+  const tc = own(SPEED, q.get("tc")) ? q.get("tc") : "", res = own(OUT, q.get("res")) ? q.get("res") : "", color = ["white", "black"].includes(q.get("color")) ? q.get("color") : "", family = q.get("family") || "";
+  const [sk, sd] = (q.get("sort") || "date-desc").split("-"), key = own(SORTS, sk) ? sk : "date", desc = sd !== "asc";
+  const rows = GAMES.filter(g => (!tc || g.tc === tc) && (!res || g.outcome === res) && (!color || g.color === color) && (!family || g.family === family)).sort((a, b) => {
+    const x = SORTS[key](a), y = SORTS[key](b);
+    if (x == null || y == null) return (x == null) - (y == null) || b.end - a.end;        // games without the value go last
+    return (desc ? y - x : x - y) || b.end - a.end;
+  });
+  const pages = Math.max(1, Math.ceil(rows.length / PER)), page = Math.min(pages, Math.max(1, parseInt(q.get("p"), 10) || 1)), shown = rows.slice((page - 1) * PER, page * PER);
+  const go = o => {
+    const v = { tc, res, color, family, sort: `${key}-${desc ? "desc" : "asc"}`, p: 1, ...o }, p = new URLSearchParams();
+    for (const k of ["tc", "res", "color", "family"]) if (v[k]) p.set(k, v[k]);
+    if (v.sort !== "date-desc") p.set("sort", v.sort);
+    if (v.p > 1) p.set("p", v.p);
+    const qs = p.toString(); location.hash = "#/games" + (qs ? "?" + qs : "");
+  };
+  const chip = (label, on, o) => h("button", { class: "chip", type: "button", "aria-pressed": String(on), onclick: () => go(o) }, label);
+  const count = f => GAMES.filter(f).length;
+  const th = (label, k, opt) => h("th", { class: opt ? "num opt" : "num", "aria-sort": key === k ? (desc ? "descending" : "ascending") : null },
+    h("button", { type: "button", onclick: () => go({ sort: `${k}-${key === k && desc ? "asc" : "desc"}` }) }, label, key === k ? (desc ? " ↓" : " ↑") : ""));
+  const w = rows.filter(g => g.outcome === "win").length, l = rows.filter(g => g.outcome === "loss").length, d = rows.length - w - l;
+  return h("div", null,
+    h("div", { class: "wrap phead" }, h("div", { class: "eyebrow", text: "Games" }), h("h1", { text: family || "Every game" }),
+      h("p", { class: "lede", text: rows.length ? `${plural(rows.length, "game")}: ${int(w)} won, ${int(l)} lost, ${int(d)} drawn. Pick one to play it through.` : "No games match. Clear a filter." })),
+    h("section", { class: "sec tight" }, h("div", { class: "wrap" },
+      h("div", { class: "chips", role: "group", "aria-label": "Speed" }, chip(`All · ${int(GAMES.length)}`, !tc, { tc: "" }), Object.keys(SPEED).filter(k => S.byTc[k]).map(k => chip(`${SPEED[k]} · ${int(S.byTc[k].n)}`, tc === k, { tc: k }))),
+      h("div", { class: "chips", role: "group", "aria-label": "Result and colour" }, chip("Any result", !res, { res: "" }), Object.keys(OUT).map(k => chip(OUT[k], res === k, { res: k })),
+        chip("As White", color === "white", { color: color === "white" ? "" : "white" }), chip("As Black", color === "black", { color: color === "black" ? "" : "black" }),
+        family ? chip(`${family} ×`, true, { family: "" }) : null),
+      h("div", { class: "panel" }, h("div", { class: "scroll", tabindex: 0, role: "group", "aria-label": "Games" }, h("table", null,
+        h("thead", null, h("tr", null, h("th", { "aria-sort": key === "date" ? (desc ? "descending" : "ascending") : null }, h("button", { type: "button", onclick: () => go({ sort: `date-${key === "date" && desc ? "asc" : "desc"}` }) }, "Date", key === "date" ? (desc ? " ↓" : " ↑") : "")),
+          h("th", { text: "Game" }), h("th", { text: "Result" }), h("th", { class: "opt", text: "Opening" }), th("Accuracy", "acc"), th("Moves", "moves", true), th("Their rating", "opp", true))),
+        h("tbody", null, shown.map(g => h("tr", null, h("td", null, dshort(g.end).slice(0, -5), h("span", { class: "opt", text: dshort(g.end).slice(-5) })),
+          h("td", { class: "name" }, gameLink(g, `${g.color === "white" ? "White" : "Black"} v ${g.opp}`), h("span", { class: "opt", text: ` · ${g.tc}` })),
+          h("td", null, h("span", { class: "res-" + g.outcome, text: OUT[g.outcome] }), h("span", { class: "opt", text: " " + how(g) })),
+          h("td", { class: "name opt", text: g.family || g.opening || "–" }), h("td", { class: "num", text: g.myAcc == null ? "–" : pct(g.myAcc) }), h("td", { class: "num opt", text: int(moves(g)) }), h("td", { class: "num opt", text: g.oppRating ? int(g.oppRating) : "–" })))))),
+        el("pager", h("span", { text: rows.length ? `${int((page - 1) * PER + 1)} to ${int(Math.min(page * PER, rows.length))} of ${int(rows.length)}` : "" }),
+          el("btns", h("button", { class: "chip", type: "button", disabled: page <= 1, onclick: () => go({ p: page - 1 }) }, "← Back"), h("button", { class: "chip", type: "button", disabled: page >= pages, onclick: () => go({ p: page + 1 }) }, "More →")))))));
+}
+
+// ---------------------------------------------------------------- one game
+const MATE = 10000;
+const CLS = { best: { label: "the engine's choice", glyph: "★", css: "c-best" }, good: { label: "good", glyph: "", css: "c-good" }, inaccuracy: { label: "inaccuracy", glyph: "?!", css: "c-inaccuracy" },
+  mistake: { label: "mistake", glyph: "?", css: "c-mistake" }, blunder: { label: "blunder", glyph: "??", css: "c-blunder" } };
+const clsOf = p => own(CLS, p.cls) ? CLS[p.cls] : CLS.good;
+const PIECE = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+function fmtEval(cp) {
+  if (cp == null) return "";
+  if (Math.abs(cp) >= MATE - 500) { const n = MATE - Math.abs(cp); return n === 0 ? (cp > 0 ? "1-0" : "0-1") : (cp > 0 ? "+M" : "−M") + n; }
+  const v = cp / 100; return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+}
+const winPct = cp => { const c = Math.max(-1000, Math.min(1000, cp)); return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * c)) - 1); };
+const GV = { g: null, k: 0, flip: false, arrow: true, ui: null };
+function gameStory(g) {
+  // two short sentences: how it turned, and how it ended
+  const n = g.plies.length, me = g.color === "white" ? 1 : -1, ev = k => me * (k === 0 ? 20 : g.plies[k - 1].ev), win = k => winPct(ev(k)), out = [];
+  const label = k => `${g.moveNo(k - 1)}${g.whiteAt(k - 1) ? "." : "…"}${g.plies[k - 1].san}`;
+  if (g.outcome !== "draw" && n) {
+    const won = g.outcome === "win"; let tp = null;
+    for (let k = 1; k <= n; k++) { const a = win(k - 1), b = win(k); if (won ? (a <= 50 && b > 50) : (a >= 50 && b < 50)) tp = k; }
+    if (tp) out.push(`It turned on ${label(tp)}, ${g.mineAt(tp - 1) ? "your move" : "their move"}.`);
+    else out.push(won ? "You were ahead from the start." : "You were behind from the start.");
+  }
+  const fe = ev(n), code = g.outcome === "win" ? g.oppResult : g.result;
+  if (g.outcome === "loss" && code === "timeout" && fe >= 100) out.push("You lost on time in a better position.");
+  else if (g.outcome === "win" && code === "timeout" && fe <= -100) out.push("You won on time from a worse position.");
+  else out.push(`${OUT[g.outcome]} ${how(g)}${how(g) ? "" : "the game"} in ${plural(Math.ceil(n / 2), "move")}.`.replace("  ", " "));
+  return out.join(" ");
+}
+function boardSquares() {
+  const g = GV.g, k = GV.k, fen = k === 0 ? g.startFen : g.plies[k - 1].fen, grid = [];
+  for (const row of fen.split(" ")[0].split("/")) { const r = []; for (const ch of row) { if (/\d/.test(ch)) for (let j = 0; j < +ch; j++) r.push(null); else r.push(ch); } grid.push(r); }
+  const last = k ? g.plies[k - 1].uci : null, hl = last ? [last.slice(0, 2), last.slice(2, 4)] : [], out = [];
+  for (let dr = 0; dr < 8; dr++) for (let dc = 0; dc < 8; dc++) {
+    const r = GV.flip ? 7 - dr : dr, c = GV.flip ? 7 - dc : dc, name = String.fromCharCode(97 + c) + (8 - r), pc = grid[r] ? grid[r][c] : null;
+    out.push(h("div", { class: "sq " + ((r + c) % 2 ? "d" : "l") + (hl.includes(name) ? " hl" : "") },
+      pc && own(PIECE, pc.toLowerCase()) ? h("span", { class: "pc " + (pc === pc.toUpperCase() ? "w" : "b"), text: PIECE[pc.toLowerCase()] + "\uFE0E" }) : null,
+      dr === 7 ? h("span", { class: "coord f", text: String.fromCharCode(97 + c) }) : null, dc === 0 ? h("span", { class: "coord r", text: String(8 - r) }) : null));
+  }
+  const best = k < g.plies.length ? g.plies[k].bestUci : null;
+  if (GV.arrow && best && /^[a-h][1-8][a-h][1-8]/.test(best)) {
+    const xy = sq => { let c = sq.charCodeAt(0) - 97, r = 8 - +sq[1]; if (GV.flip) { c = 7 - c; r = 7 - r; } return [c + .5, r + .5]; };
+    const [ax, ay] = xy(best.slice(0, 2)), [bx, by] = xy(best.slice(2, 4)), len = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / len, uy = (by - ay) / len, ex = bx - ux * .32, ey = by - uy * .32;
+    out.push(sv("svg", { class: "arrows", viewBox: "0 0 8 8", "aria-hidden": "true" }, sv("line", { x1: ax, y1: ay, x2: ex, y2: ey, stroke: "rgba(20,140,70,.8)", "stroke-width": .17, "stroke-linecap": "round" }),
+      sv("polygon", { points: `${bx},${by} ${ex - uy * .26},${ey + ux * .26} ${ex + uy * .26},${ey - ux * .26}`, fill: "rgba(20,140,70,.8)" })));
+  }
+  return out;
+}
+function commentary(k) {
+  const g = GV.g;
+  if (k === 0) return [el("head", "The starting position"), h("p", { text: `${plural(Math.ceil(g.plies.length / 2), "move")} to play through. Use the arrows below the board or on your keyboard.` })];
+  const i = k - 1, p = g.plies[i], c = clsOf(p), mine = g.mineAt(i), whiteMoved = g.whiteAt(i), sgn = whiteMoved ? 1 : -1, prev = i === 0 ? 20 : g.plies[i - 1].ev;
+  const before = sgn * prev, after = sgn * p.ev, who = mine ? "You" : g.opp, isMate = x => Math.abs(x) >= MATE - 500, lines = [];
+  if (/#$/.test(p.san)) lines.push(`${who} delivered checkmate.`);
+  else if (p.cls === "best") lines.push(`${who} found the engine's first choice.`);
+  else if (p.missedMate) lines.push(`A forced mate in ${p.missedMate} was there with ${p.best}.`);
+  else if (isMate(after) && after < 0 && !(isMate(before) && before < 0)) lines.push(`This allows a forced mate in ${MATE - Math.abs(after)}. ${p.best} was needed.`);
+  else if (p.cls === "good") lines.push(p.best ? `A fine move. The engine slightly preferred ${p.best}.` : "A fine move.");
+  else lines.push(`The winning chance for ${mine ? "you" : "them"} fell from ${int(winPct(before))}% to ${int(winPct(after))}%.` + (p.best ? ` The engine wanted ${p.best}.` : ""));
+  const next = g.plies[i + 1];
+  if (!mine && (p.cls === "mistake" || p.cls === "blunder") && next && next.best) lines.push(next.best === next.san ? `You punished it with ${next.san}.` : `The reply to punish it was ${next.best}. You played ${next.san}.`);
+  const clk = p.clk == null ? "" : ` · clock ${p.clk >= 60 ? Math.floor(p.clk / 60) + ":" + pad(Math.floor(p.clk % 60)) : one(p.clk) + " s"}`;
+  return [h("div", { class: "head" }, `${g.moveNo(i)}${whiteMoved ? "." : "…"} ${p.san} `, c.glyph ? h("span", { class: c.css, text: c.glyph }) : null),
+    h("div", { class: "meta", text: `${who} · ${c.label} · evaluation ${fmtEval(prev)} to ${fmtEval(p.ev)}${clk}` }), lines.map(t => h("p", { text: t }))];
+}
+function renderGame() {
+  const g = GV.g, k = GV.k, ui = GV.ui;
+  if (!ui || !ui.board.isConnected) return;
+  ui.board.replaceChildren(...boardSquares());
+  const evNow = k === 0 ? 20 : g.plies[k - 1].ev, w = winPct(evNow);
+  ui.bar.classList.toggle("flip", GV.flip);
+  ui.barB.style.height = (100 - w) + "%";
+  ui.bar.setAttribute("aria-label", `Evaluation ${fmtEval(evNow)}; White's winning chance ${int(w)}%`);
+  for (const b of ui.moves.querySelectorAll("button")) { const on = +b.dataset.k === k; b.classList.toggle("cur", on); if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }
+  const cur = ui.moves.querySelector(`button[data-k="${k}"]`);
+  if (cur) { const top = cur.offsetTop - ui.moves.offsetTop; if (top < ui.moves.scrollTop || top > ui.moves.scrollTop + ui.moves.clientHeight - 34) ui.moves.scrollTop = top - ui.moves.clientHeight / 2; }
+  else ui.moves.scrollTop = 0;
+  if (ui.cursor) ui.cursor();
+  ui.comment.replaceChildren(...commentary(k).flat());
+  ui.pos.textContent = k === 0 ? "Start" : `Move ${g.moveNo(k - 1)} of ${g.moveNo(g.plies.length - 1)}`;
+}
+function setK(k) { GV.k = Math.max(0, Math.min(GV.g.plies.length, k)); renderGame(); }
+function evalGraph() {
+  const g = GV.g, n = g.plies.length, ev = k => k === 0 ? 20 : g.plies[k - 1].ev;
+  let cursor = null, scale = null;
+  const box = chart(w => {
+    const H = 150, L = 2, R = 2, T = 6, B = 6, x = k => L + (n ? k * (w - L - R) / n : 0), y = v => T + (100 - v) / 100 * (H - T - B);
+    const svg = sv("svg", { class: "evalg", viewBox: `0 0 ${w} ${H}`, role: "img", "aria-label": "White's winning chance after every move" });
+    svg.append(sv("rect", { class: "bg", x: L, y: T, width: w - L - R, height: H - T - B, rx: 6 }),
+      sv("path", { class: "wh", d: `M${L},${H - B}` + Array.from({ length: n + 1 }, (_, k) => `L${x(k).toFixed(1)},${y(winPct(ev(k))).toFixed(1)}`).join("") + `L${x(n)},${H - B}Z` }),
+      sv("line", { class: "ref", x1: L, x2: w - R, y1: y(50), y2: y(50) }));
+    g.plies.forEach((p, i) => { if (g.mineAt(i) && (p.cls === "blunder" || p.cls === "mistake")) svg.append(sv("circle", { cx: x(i + 1), cy: y(winPct(p.ev)), r: 4.5, fill: p.cls === "blunder" ? "var(--loss)" : "var(--s3)", stroke: "var(--panel)", "stroke-width": 2 })); });
+    cursor = sv("line", { class: "cur", y1: T, y2: H - B }); svg.append(cursor);
+    scale = x;
+    const kAt = e => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(n, Math.round(((e.clientX - r.left) * w / r.width - L) / ((w - L - R) / Math.max(1, n))))); };
+    tipOn(svg, e => { const k = e ? kAt(e) : GV.k; return [k ? `${g.moveNo(k - 1)}${g.whiteAt(k - 1) ? "." : "…"} ${g.plies[k - 1].san}` : "Start", [["Evaluation", fmtEval(ev(k))], ["White's chance", int(winPct(ev(k))) + "%"]]]; });
+    svg.addEventListener("click", e => setK(kAt(e)));
+    setTimeout(() => GV.ui && GV.ui.cursor && GV.ui.cursor(), 0);
+    return svg;
+  }, 150);
+  return [box, () => { if (cursor && scale) { const xx = scale(GV.k); cursor.setAttribute("x1", xx); cursor.setAttribute("x2", xx); } }];
+}
+async function pageGame(id, ply) {
+  const none = () => h("div", { class: "wrap phead" }, h("div", { class: "eyebrow", text: "Games" }), h("h1", { text: "No such game" }), h("p", { class: "lede" }, "There is no game with that number. ", h("a", { href: "#/games", text: "See every game" }), "."));
+  if (!/^\d{1,20}$/.test(id || "")) return none();
+  let g;
+  try { g = await getJSON(`data/g/${id}.json`); }
+  catch (err) { delete cache[`data/g/${id}.json`]; if (/: 404$/.test(err.message)) return none(); throw err; }
+  const startTurn = g.startFen.split(" ")[1], startNo = +g.startFen.split(" ")[5] || 1;
+  g.mineAt = j => ((j % 2 === 0) === (startTurn === "w")) === (g.color === "white");
+  g.moveNo = j => startNo + Math.floor((j + (startTurn === "b" ? 1 : 0)) / 2);
+  g.whiteAt = j => (j % 2 === 0) === (startTurn === "w");
+  g.n = g.plies.length;
+  GV.g = g; GV.flip = g.color === "black"; GV.k = Math.max(0, Math.min(g.plies.length, Number.isFinite(ply) ? ply : 0));
+  document.title = `${g.color === "white" ? "White" : "Black"} v ${g.opp} · ${dshort(g.end)} · Sreekar · Chess`;
+  const fig = (l, v, unit, x) => el("fig", el("l", l), h("div", { class: "v" }, v, unit ? h("small", { text: unit }) : null), x ? el("x", x) : null);
+  const moments = g.plies.map((p, j) => [p, j]).filter(([p, j]) => g.mineAt(j) && (p.cls === "blunder" || p.cls === "mistake"));
+  const board = el("board"), barB = el("b"), bar = h("div", { class: "evalbar", role: "img" }, barB, el("w")), comment = h("div", { class: "panel comment", "aria-live": "polite" }), pos = h("span", { class: "sub" });
+  const mv = h("div", { class: "moves", tabindex: 0, role: "group", "aria-label": "Moves of the game" });
+  if (startTurn === "b" && g.plies.length) mv.append(el("no", g.moveNo(0) + "."), h("div"));
+  g.plies.forEach((p, j) => {
+    if (g.whiteAt(j)) mv.append(el("no", g.moveNo(j) + "."));
+    const c = clsOf(p);
+    mv.append(h("button", { type: "button", class: g.mineAt(j) ? "mine" : null, "data-k": j + 1, title: c.label, onclick: () => setK(j + 1) },
+      h("span", null, h("span", { class: "vh", text: `${g.moveNo(j)}${g.whiteAt(j) ? "." : "…"} ` }), p.san, c.glyph ? h("span", { class: c.css, text: " " + c.glyph }) : null), h("span", { class: "ev", text: fmtEval(p.ev) })));
+  });
+  const [graph, cursor] = evalGraph();
+  GV.ui = { board, bar, barB, comment, moves: mv, cursor, pos };
+  const btn = (label, name, fn) => h("button", { class: "chip", type: "button", "aria-label": name, title: name, onclick: fn }, label);
+  const arrow = h("input", { type: "checkbox", id: "arrow" }); arrow.checked = GV.arrow; arrow.addEventListener("change", () => { GV.arrow = arrow.checked; renderGame(); });
+  const url = /^https:\/\/www\.chess\.com\/game\/(live|daily)\/\d+$/.test(g.url || "") ? g.url : null;
+  const link = url ? h("a", { href: url, rel: "noopener noreferrer", text: "This game on chess.com" }) : null, pn = el("pn", h("span"), link, h("span"));
+  const page = h("div", null,
+    h("div", { class: "wrap phead" }, h("div", { class: "eyebrow" }, h("a", { href: "#/games", text: "Games" }), ` · ${dlong(g.end)} · ${g.tc}`),
+      h("h1", { text: `${g.color === "white" ? "White" : "Black"} v ${g.opp}` }), h("p", { class: "story", text: gameStory(g) })),
+    h("section", { class: "sec tight" }, h("div", { class: "wrap stack" }, h("h2", { class: "vh", text: "The game in figures" }),
+      el("figs", fig("Result", h("span", { class: "res-" + g.outcome, text: OUT[g.outcome] }), null, how(g)),
+        fig("Your accuracy", g.myAcc == null ? "–" : one(g.myAcc), g.myAcc == null ? null : "%", g.oppAcc == null ? null : `theirs ${pct(g.oppAcc)}`),
+        fig("Blunders", String(g.my.blunder), null, `${plural(g.my.mistake, "mistake")}, ${plural(g.my.inaccuracy, "inaccuracy", "inaccuracies")}`),
+        fig("Ratings", g.myPre || g.myRating ? int(g.myPre || g.myRating) : "–", null, g.oppPre || g.oppRating ? `theirs ${int(g.oppPre || g.oppRating)}` : null),
+        fig("Opening", h("span", { style: "font-size:1.125rem;letter-spacing:-.01em;line-height:1.25;display:block", text: g.family || g.opening || "–" }), null, g.eco || null)),
+      el("gwrap",
+        h("div", null, el("boardbox", bar, board),
+          h("div", { class: "controls" }, btn("⏮", "To the start", () => setK(0)), btn("◀", "One move back", () => setK(GV.k - 1)), btn("▶", "One move on", () => setK(GV.k + 1)), btn("⏭", "To the end", () => setK(g.plies.length)),
+            h("button", { class: "chip", type: "button", title: "Turn the board round", onclick: () => { GV.flip = !GV.flip; renderGame(); } }, "Flip"), h("label", { for: "arrow" }, arrow, "Engine's move"), pos),
+          comment),
+        el("stack", h("div", { class: "panel" }, h("h3", { text: "Moves" }), h("p", { class: "sub", text: "Yours are bold. ?? blunder, ? mistake, ?! inaccuracy, ★ the engine's choice." }), mv),
+          card("How it swung", "White's winning chance after every move. Dots mark your mistakes. Click to jump.", graph),
+          h("div", { class: "panel" }, h("h3", { class: "solo", text: moments.length ? `${plural(moments.length, "moment")} that cost you` : "No mistakes from you" }),
+            moments.length ? h("ul", { class: "moments" }, moments.map(([p, j]) => h("li", null, h("button", { type: "button", onclick: () => { setK(j + 1); board.scrollIntoView({ block: "nearest", behavior: CALM ? "auto" : "smooth" }); } },
+              h("b", { text: `${g.moveNo(j)}${g.whiteAt(j) ? "." : "…"} ${p.san}${clsOf(p).glyph} ` }), p.missedMate ? `missed a mate in ${p.missedMate} with ${p.best}` : `the engine wanted ${p.best || "another move"}`)))) : h("p", { class: "sub", text: "The engine found no mistake or blunder among your moves." })))),
+      pn)));
+  needGames().then(() => {                                   // the links to the games before and after it
+    if (GV.g !== g || !BYID[g.id]) return;
+    const i = GAMES.indexOf(BYID[g.id]), prev = GAMES[i - 1], next = GAMES[i + 1];
+    pn.replaceChildren(prev ? h("a", { href: "#/game/" + prev.id, text: `← ${dshort(prev.end)} · ${OUT[prev.outcome].toLowerCase()}` }) : h("span"), ...(link ? [link] : []),
+      next ? h("a", { href: "#/game/" + next.id, text: `${dshort(next.end)} · ${OUT[next.outcome].toLowerCase()} →` }) : h("span"));
+  }).catch(() => {});
+  return page;
+}
+document.addEventListener("keydown", e => {
+  if (!GV.g || !location.hash.startsWith("#/game/") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") setK(GV.k - 1); else if (e.key === "ArrowRight") setK(GV.k + 1);
+  else if (e.key === "Home") setK(0); else if (e.key === "End") setK(GV.g.plies.length); else return;
+  e.preventDefault();
+});
+
+// ---------------------------------------------------------------- router
+const TITLES = { home: "Sreekar · Chess", player: "The player · Sreekar · Chess", patterns: "Patterns · Sreekar · Chess", records: "Records · Sreekar · Chess", games: "Games · Sreekar · Chess" };
+const ALIAS = { deep: "patterns", style: "player", coach: "home", improve: "home", progress: "home", log: "home", method: "home" };      // addresses of the site before this one
+let token = 0, lastPage = "";
+async function route() {
+  const mine = ++token, app = document.getElementById("app");
+  const [path, query] = location.hash.replace(/^#\/?/, "").split("?"), parts = path.split("/").filter(Boolean), q = new URLSearchParams(query || "");
+  let page = parts[0] || "home";
+  if (own(ALIAS, page)) page = ALIAS[page];
+  const address = location.hash || "#/";
+  delete document.body.dataset.route;
+  tipHide();
+  const old = observers;
+  try {
+    if (!S) S = await getJSON("data/stats.json");
+    if (page === "patterns") await needRatings();
+    if (page === "records" || page === "games") await needGames();
+    let view;
+    observers = [];
+    if (page === "home") view = pageHome();
+    else if (page === "player") view = pagePlayer();
+    else if (page === "patterns") view = pagePatterns();
+    else if (page === "records") view = pageRecords();
+    else if (page === "games") view = pageGames(q);
+    else if (page === "game") view = await pageGame(parts[1], parts[2] == null ? 0 : parseInt(parts[2], 10));
+    else view = h("div", { class: "wrap phead" }, h("div", { class: "eyebrow", text: "Lost" }), h("h1", { text: "Nothing here" }), h("p", { class: "lede" }, "There is no page at this address. ", h("a", { href: "#/", text: "Go to the overview" }), "."));
+    if (mine !== token) return;                              // the reader has already moved on
+    for (const ro of old) ro.disconnect();
+    if (page !== "game") { GV.g = null; GV.ui = null; }
+    app.replaceChildren(view);
+    if (page !== "game") document.title = own(TITLES, page) ? TITLES[page] : TITLES.home;
+    for (const a of document.querySelectorAll("nav a")) { const on = a.id === "nav-" + (page === "game" ? "games" : page); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+    const d = new Date(S.generated.slice(0, 10) + "T00:00:00Z");
+    document.getElementById("upd").textContent = `Updated ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    const key = page + "/" + (page === "games" ? "" : parts[1] || "");
+    if (key !== lastPage) scrollTo(0, 0);
+    lastPage = key;
+    reveal(app);
+    if (page === "game" && GV.ui) renderGame();
+    document.body.dataset.route = address;
+  } catch (err) {
+    if (mine !== token) return;
+    app.replaceChildren(h("div", { class: "wrap" }, h("p", { class: "err", text: "The page could not load its data. Please reload." })));
+    document.body.dataset.route = address;
+    console.error(err);
+  }
+}
+addEventListener("hashchange", route);
+route();
+// The site before this one kept a background cache. Remove it for returning visitors: this site does not use one.
+if ("serviceWorker" in navigator) navigator.serviceWorker.getRegistrations().then(rs => { for (const r of rs) if (r.scope === new URL("./", location.href).href) r.unregister(); }).catch(() => {});
+if ("caches" in self) caches.keys().then(ks => { for (const k of ks) if (k === "chess-meta" || k.startsWith("chess-snap-")) caches.delete(k); }).catch(() => {});
+</script>
+</body>
+</html>
